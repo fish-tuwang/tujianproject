@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#263b2c">
+  <meta name="description" content="和关都 001–151 号宝可梦共同经营苔谷镇，建设方格街区、招募编队、挂机探索与收集装备。">
+  <title>宝可梦 · 苔谷镇</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="pokemon-data.js"></script>
+  <script defer src="world.js"></script>
+  <script defer src="residents.js"></script>
+  <script defer src="town.js"></script>
+  <script defer src="expeditions.js"></script>
+  <script defer src="equipment.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="visuals.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" data-view="town" aria-label="苔谷镇，返回城镇">
+        <span class="brand-tile" data-icon="brand"></span>
+        <span class="brand-text"><strong>宝可梦 · 苔谷镇</strong><small>KANTO TOWN</small></span>
+      </button>
+      <nav class="navigation" aria-label="游戏页面">
+        <button type="button" data-view="town" aria-current="page"><span data-icon="house"></span>城镇</button>
+        <button type="button" data-view="recruit"><span data-icon="paw"></span>招募编队</button>
+        <button type="button" data-view="residents"><span data-icon="talk"></span>居民</button>
+        <button type="button" data-view="explore"><span data-icon="compass"></span>野外探险</button>
+        <button type="button" data-view="dex"><span data-icon="book"></span>伙伴图鉴</button>
+      </nav>
+      <div class="wallet" aria-label="城镇资源">
+        <span class="day-count"><span data-icon="sun"></span><span id="day-count">第 1 天</span></span>
+        <span class="gold-count"><span data-icon="coin"></span><strong id="gold-count"></strong><small>金币</small></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="game-shell">
+    <section id="view-town" aria-labelledby="town-title">
+      <header class="view-heading">
+        <div>
+          <h1 id="town-title">苔谷镇</h1>
+          <p>宝可梦们的家，也是每次冒险的起点。</p>
+        </div>
+        <div class="day-action">
+          <span id="day-income"></span>
+          <button type="button" class="button button-green" data-action="open-dispatch"><span data-icon="compass"></span>派遣小队</button>
+        </div>
+      </header>
+      <section id="town-overview" class="town-overview" aria-label="城镇发展"></section>
+      <div class="town-layout">
+        <section class="panel map-panel" aria-label="城镇地图">
+          <div class="panel-bar map-bar">
+            <div class="map-title">
+              <span class="map-label-icon" data-icon="map"></span>
+              <div><h2>苔谷河谷</h2><p id="map-size"></p></div>
+            </div>
+            <div class="map-controls">
+              <button type="button" class="tool-button" data-action="cancel-build" title="取消施工" aria-label="取消施工" hidden><span data-icon="close"></span></button>
+              <button type="button" class="tool-button grid-button" data-action="grid" title="切换方格" aria-pressed="true"><span data-icon="grid"></span><span>方格</span></button>
+              <div class="zoom-controls" aria-label="地图缩放">
+                <button type="button" class="tool-button" data-action="zoom-out" aria-label="缩小地图"><span data-icon="minus"></span></button>
+                <button type="button" class="tool-button" data-action="zoom-in" aria-label="放大地图"><span data-icon="plus"></span></button>
+              </div>
+            </div>
+          </div>
+          <div id="map-stage" class="map-stage">
+            <canvas id="town-map" aria-label="苔谷河谷斜向方格地图。方向键选格，回车放置建筑。" tabindex="0"></canvas>
+            <div id="placement-hint" class="placement-hint" aria-live="polite"></div>
+          </div>
+          <div class="map-legend">
+            <span><i class="legend-grass"></i>草地</span>
+            <span><i class="legend-path"></i>道路</span>
+            <span><i class="legend-water"></i>水域</span>
+            <span class="map-drag-tip">放大后拖动平移 · 点建筑升级</span>
+            <span class="map-coordinate" id="map-coordinate">将指针移到地图上</span>
+          </div>
+          <div id="town-live" class="town-live" aria-live="polite"></div>
+        </section>
+
+        <aside class="panel construction" aria-labelledby="build-title">
+          <div class="construction-heading">
+            <div><h2 id="build-title">建筑目录</h2><p>选一项设施开始施工</p></div>
+            <span class="construction-mark" data-icon="hammer"></span>
+          </div>
+          <div id="build-filters" class="segmented" aria-label="建筑类型"></div>
+          <div id="building-list" class="building-list"></div>
+          <div class="build-foot"><span data-icon="grid"></span><span>建筑以正方形占地，完整落在空地上。</span></div>
+        </aside>
+      </div>
+
+      <div class="town-foot">
+        <section class="panel town-stats" aria-label="城镇概况" id="town-stats"></section>
+        <section class="panel journal" aria-labelledby="journal-title">
+          <h2 id="journal-title"><span data-icon="book"></span>城镇纪事</h2>
+          <ul id="journal-list"></ul>
+        </section>
+      </div>
+      <div class="management-grid">
+        <section id="town-management" class="panel management-panel" aria-label="发展与研究"></section>
+        <section id="layout-links" class="panel layout-links" aria-label="设施联动"></section>
+      </div>
+    </section>
+    <section id="view-recruit" aria-labelledby="recruit-title" hidden></section>
+    <section id="view-residents" aria-labelledby="residents-title" hidden></section>
+    <section id="view-explore" aria-labelledby="explore-title" hidden></section>
+    <section id="view-dex" aria-labelledby="dex-title" hidden></section>
+    <noscript>请启用 JavaScript 以进入苔谷镇。</noscript>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="creature-dialog" class="dialog"></dialog>
+  <dialog id="building-dialog" class="dialog building-dialog"></dialog>
+</body>
+</html>
