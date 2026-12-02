@@ -122,9 +122,6 @@ class CatalogRepository:
 
     def _page(self, rows, query, source, sort):
         filters = query.model_dump(exclude={'cursor', 'limit', 'page'})
-        if source == 'tomica':
-            filters['sort_version'] = 'newest-v1'
-            sort = lambda r: (r['release_year'] is None, -(r['release_year'] or 0), r['id'])
         if source == 'pokemon':
             if not filters.get('region'):
                 filters.pop('region', None)  # Preserve pre-region cursor signatures.

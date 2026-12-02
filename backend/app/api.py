@@ -12,6 +12,7 @@ from .repository import CatalogError, CatalogRepository
 from .schemas import PokemonQuery, TomicaQuery
 from .tomica_mall_media import image_urls, serve_image
 from .tomica_extra_packaging import enrich as enrich_packaging
+from .tomica_order import newest_tomica
 
 router = APIRouter(prefix='/api')
 router.add_api_route('/tomica-mall-images/{digest}', serve_image, methods=['GET'])
@@ -82,7 +83,7 @@ async def reference_image(asset_id: UUID, request: Request, session: Session = D
 
 @router.get('/tomica')
 def list_tomica(request: Request, query: Annotated[TomicaQuery, Query()], session: Session = Depends(get_session)):
-    return public_cached(request, session, 'tomica', 'list-v5', query.model_dump(), lambda repo: repo.list_tomica(query))
+    return public_cached(request, session, 'tomica', 'list-v5', query.model_dump(), lambda repo: newest_tomica(repo, query))
 
 
 @router.get('/tomica/filters')
