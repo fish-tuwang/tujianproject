@@ -326,6 +326,10 @@ function renderDetail() {
   if(kind==='tomica'){
     const versions=[...$('detail-root').querySelectorAll('.detail-section')].find(section=>section.querySelector('h3')?.textContent.startsWith('版本记录'));
     if(versions)$('detail-root').querySelectorAll('.official-product').forEach(product=>versions.before(product));
+    if(versions&&item.packaging_gallery?.length){
+      const boxes=document.createElement('section');boxes.className='detail-section packaging-product';
+      boxes.innerHTML=`<h3>包装盒</h3><div class="news-gallery">${item.packaging_gallery.map(photo=>`<figure class="news-photo">${imageMarkup({},photo.url,title+' · 包装盒',true)}<figcaption>${escapeHTML(photo.caption)}</figcaption></figure>`).join('')}</div>`;versions.before(boxes);
+    }
   }
   bindImages($('detail-root'));
   if(kind==='tomica')bindDetailZoom($('detail-root'));

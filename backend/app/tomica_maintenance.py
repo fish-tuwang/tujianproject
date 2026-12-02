@@ -14,6 +14,7 @@ router = APIRouter(prefix='/api/tomica-maintenance', lifespan=china_lifespan)
 
 @router.get('')
 def coverage(request: Request):
+    from .tomica_extra_packaging import coverage as extra_coverage
     tables = []
     official = None
     with request.app.state.engine.connect() as connection:
@@ -34,7 +35,7 @@ def coverage(request: Request):
     body = INVENTORY.read_bytes()
     data = json.loads(body)
     seed = SEED_FILE.read_bytes() if SEED_FILE.exists() else b''
-    return {'tables': tables, 'official': official,
+    return {'tables': tables, 'official': official, 'extra_packaging': extra_coverage(request.app.state.settings),
         'inventory': {'products': len(data['products']), 'categories': len(data['category_counts']),
             'pages': len(data['listing_pages']), 'recorded_images': sum(len(p['images']) for p in data['products']),
             'cached_image_urls': len(json.loads(seed)) if seed else 0,

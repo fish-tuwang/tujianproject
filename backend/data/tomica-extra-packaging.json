@@ -1,0 +1,901 @@
+{
+  "321077ed-fb8f-40f1-8892-73b705fc915c": {
+    "id": "321077ed-fb8f-40f1-8892-73b705fc915c",
+    "series": "Tomica",
+    "number": "001",
+    "generation": "1",
+    "name_original": "ブルーバードSSS クーペ",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/01-1.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0101b.jpg",
+      "https://tomica1970.jp/tomica/photo01/0101a.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0101b.jpg",
+      "sha256": "08c50291d0a0fb845ecfa3e389b350be49a07f6107d613c1563717ba0eda027d"
+    }
+  },
+  "c43a9486-7302-4ac5-991f-0acedc9c46ff": {
+    "id": "c43a9486-7302-4ac5-991f-0acedc9c46ff",
+    "series": "Tomica",
+    "number": "001",
+    "generation": "2",
+    "name_original": "ふそう はとバス",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/01-2.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0102d.jpg",
+      "https://tomica1970.jp/tomica/photo01/0102a.jpg",
+      "https://tomica1970.jp/tomica/photo01/0102c.jpg",
+      "https://tomica1970.jp/tomica/photo01/0102b.jpg",
+      "https://tomica1970.jp/tomica/photo01/0102v1.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0102d.jpg",
+      "sha256": "5a9ba931c12155838d17971055f228ee7c749eeb8cc01c99c4d256370277a31f"
+    }
+  },
+  "000f7f6b-10f9-464c-b98c-ee069e9a99f8": {
+    "id": "000f7f6b-10f9-464c-b98c-ee069e9a99f8",
+    "series": "Tomica",
+    "number": "001",
+    "generation": "3",
+    "name_original": "日野 グランビューバス",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/01-3.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/010301.jpg",
+      "https://tomica1970.jp/tomica/photo01/010304.jpg",
+      "https://tomica1970.jp/tomica/photo01/010316.jpg",
+      "https://tomica1970.jp/tomica/photo01/010318.jpg",
+      "https://tomica1970.jp/tomica/photo01/010319.jpg",
+      "https://tomica1970.jp/tomica/photo01/0103v01.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/010301.jpg",
+      "sha256": "85a83ed0c608846be7787f6125d3a64803c4d1fe18828ccba781607c4e5fe15c"
+    }
+  },
+  "e0d499c2-aca5-43a8-9e57-6ab634857866": {
+    "id": "e0d499c2-aca5-43a8-9e57-6ab634857866",
+    "series": "Tomica",
+    "number": "002",
+    "generation": "1",
+    "name_original": "コロナマークII1900 ハードトップ",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/02-1.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0201a.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0201a.jpg",
+      "sha256": "bc2906854c1fdd8f7e4d75cdd63e72da98f0940016825817de91f10e76cb605c"
+    }
+  },
+  "e23a45e8-efd9-4765-ad85-731cdb4afe02": {
+    "id": "e23a45e8-efd9-4765-ad85-731cdb4afe02",
+    "series": "Tomica",
+    "number": "002",
+    "generation": "2",
+    "name_original": "トヨタ ランドクルーザー",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/02-2.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0202b.jpg",
+      "https://tomica1970.jp/tomica/photo01/0202a.jpg",
+      "https://tomica1970.jp/tomica/photo01/0202c.jpg",
+      "https://tomica1970.jp/tomica/photo01/020213.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0202b.jpg",
+      "sha256": "1f80581bd2399cfde67d70215d517871f0faf25cd40c62ea97fa3ee023dfff09"
+    }
+  },
+  "7ef1eb8d-61a9-4c6a-a829-2c8b7c37809a": {
+    "id": "7ef1eb8d-61a9-4c6a-a829-2c8b7c37809a",
+    "series": "Tomica",
+    "number": "002",
+    "generation": "3",
+    "name_original": "多田野 ラフターラインクレーンTR151S",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/02-3.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0203b.jpg",
+      "https://tomica1970.jp/tomica/photo01/0203a.jpg",
+      "https://tomica1970.jp/tomica/photo01/020317.jpg",
+      "https://tomica1970.jp/tomica/photo01/020323.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0203b.jpg",
+      "sha256": "a4f12bdc448cccdccdf47a125613cae5e37719cf04ea709c91df6beec343209a"
+    }
+  },
+  "99dc2151-ed20-4a25-9d4b-209a8096b2b3": {
+    "id": "99dc2151-ed20-4a25-9d4b-209a8096b2b3",
+    "series": "Tomica",
+    "number": "003",
+    "generation": "1",
+    "name_original": "クラウン スーパーデラックス",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/03-1.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0301a.jpg",
+      "https://tomica1970.jp/tomica/photo01/0301c.jpg",
+      "https://tomica1970.jp/tomica/photo01/0301b.jpg",
+      "https://tomica1970.jp/tomica/photo01/0301d.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0301a.jpg",
+      "sha256": "9e5db17f301be2cf9b2c0561b2dcc6704925f53e4d43d5837e137d5af311ed7e"
+    }
+  },
+  "751952e2-ff58-4110-8e19-ac51c534f455": {
+    "id": "751952e2-ff58-4110-8e19-ac51c534f455",
+    "series": "Tomica",
+    "number": "003",
+    "generation": "2",
+    "name_original": "いすゞ スクアート消防車",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/03-2.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0302a.jpg",
+      "https://tomica1970.jp/tomica/photo01/0302c.jpg",
+      "https://tomica1970.jp/tomica/photo01/0302b.jpg",
+      "https://tomica1970.jp/tomica/photo01/0302v1.jpg",
+      "https://tomica1970.jp/tomica/photo01/0302v2.jpg",
+      "https://tomica1970.jp/tomica/photo01/0302v3.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0302a.jpg",
+      "sha256": "3647712fb49f9e8cf199525cc18d49ca8dfb0c9deeef07837e40ffd9f6825181"
+    }
+  },
+  "e3f367ff-5f13-4a2e-9002-337934e20fad": {
+    "id": "e3f367ff-5f13-4a2e-9002-337934e20fad",
+    "series": "Tomica",
+    "number": "003",
+    "generation": "3",
+    "name_original": "ニッサン キャラバン ハイルーフバン",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/03-3.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0303c.jpg",
+      "https://tomica1970.jp/tomica/photo01/0303d.jpg",
+      "https://tomica1970.jp/tomica/photo01/0303e.jpg",
+      "https://tomica1970.jp/tomica/photo01/0303a.jpg",
+      "https://tomica1970.jp/tomica/photo01/0303b.jpg",
+      "https://tomica1970.jp/tomica/photo01/0303f.jpg",
+      "https://tomica1970.jp/tomica/photo01/0303g.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0303c.jpg",
+      "sha256": "dfca3a4ab3962fed4ae0b2ecc09a6a4eb655375285ab4ad33effc5aeee7aa9b0"
+    }
+  },
+  "c83b40fb-8ff3-473a-bb34-354a4102ff81": {
+    "id": "c83b40fb-8ff3-473a-bb34-354a4102ff81",
+    "series": "Tomica",
+    "number": "003",
+    "generation": "4",
+    "name_original": "ハイエース 宅急便",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/03-4.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/030401.jpg",
+      "https://tomica1970.jp/tomica/photo01/030421.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/030401.jpg",
+      "sha256": "a9f46f731ec2469d8073bb4a904cdd2fd067122f9e5ebfbc6687308404554154"
+    }
+  },
+  "ac4c27df-ed03-4093-8f60-889f1e142fa9": {
+    "id": "ac4c27df-ed03-4093-8f60-889f1e142fa9",
+    "series": "Tomica",
+    "number": "004",
+    "generation": "1",
+    "name_original": "クラウン パトロールカー",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/04-1.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0401a.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0401a.jpg",
+      "sha256": "99b43f7a87faba54da2aeaa52298e6d803ef6983f8e5bcfe23385539f613b64c"
+    }
+  },
+  "1f92a39f-273c-4fdc-bb0e-cc126d07055e": {
+    "id": "1f92a39f-273c-4fdc-bb0e-cc126d07055e",
+    "series": "Tomica",
+    "number": "004",
+    "generation": "2",
+    "name_original": "ニュークラウン パトロールカー",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/04-2.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0402a.jpg",
+      "https://tomica1970.jp/tomica/photo01/0402b.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0402a.jpg",
+      "sha256": "0de33091c2d216bc826b4b6a45bb8feaecf0eddd84ec834fad2f84bb84e7e5ad"
+    }
+  },
+  "ec485325-3e25-4a17-95d2-0988f404839a": {
+    "id": "ec485325-3e25-4a17-95d2-0988f404839a",
+    "series": "Tomica",
+    "number": "004",
+    "generation": "3",
+    "name_original": "トヨタ クラウン パトロールカー",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/04-3.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0403a.jpg",
+      "https://tomica1970.jp/tomica/photo01/0403b.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0403a.jpg",
+      "sha256": "208cad60f5540c2416859e91e167e12de780129aa62aa96b0ccbccf96cc7d633"
+    }
+  },
+  "2082fe4b-69fc-4e4b-bb5b-0399108ff273": {
+    "id": "2082fe4b-69fc-4e4b-bb5b-0399108ff273",
+    "series": "Tomica",
+    "number": "004",
+    "generation": "4",
+    "name_original": "マツダ ファミリア 1500XG",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/04-4.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0404b.jpg",
+      "https://tomica1970.jp/tomica/photo01/0404a.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0404b.jpg",
+      "sha256": "006501365fcf8e34cedb2ee0e2ba30f5336697bd666868b29fea4193180a4056"
+    }
+  },
+  "a37e074d-746a-4f21-a91f-376fe99973c0": {
+    "id": "a37e074d-746a-4f21-a91f-376fe99973c0",
+    "series": "Tomica",
+    "number": "004",
+    "generation": "5",
+    "name_original": "マツダ ファミリア",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/04-5.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/040501.jpg",
+      "https://tomica1970.jp/tomica/photo01/040502.jpg",
+      "https://tomica1970.jp/tomica/photo01/040505.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/040501.jpg",
+      "sha256": "5d8c1122ae7b0a02a1bed15672faf2a6d7a007d723cbc0a618026f09204c98cc"
+    }
+  },
+  "1b7a5423-54b9-4011-9638-7028b3644eba": {
+    "id": "1b7a5423-54b9-4011-9638-7028b3644eba",
+    "series": "Tomica",
+    "number": "004",
+    "generation": "6",
+    "name_original": "ホンダ 白バイ",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/04-6.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/040601.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/040601.jpg",
+      "sha256": "6f746bc217d2142de1e413798283e797b41d5adae7dcdd9fc1645ef4409a0ffc"
+    }
+  },
+  "ccd99802-da03-4eb1-9647-7c0664ad61c0": {
+    "id": "ccd99802-da03-4eb1-9647-7c0664ad61c0",
+    "series": "Tomica",
+    "number": "005",
+    "generation": "1",
+    "name_original": "トヨタ 2000GT",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/05-1.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0501a.jpg",
+      "https://tomica1970.jp/tomica/photo01/050117.JPG",
+      "https://tomica1970.jp/tomica/photo01/0501b.jpg",
+      "https://tomica1970.jp/tomica/photo01/0501c.jpg",
+      "https://tomica1970.jp/tomica/photo01/0501d.jpg",
+      "https://tomica1970.jp/tomica/photo01/0501e.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0501a.jpg",
+      "sha256": "3c0bcd4bc3505179124c67986faa516a54c24d9228990c89e840a6a47f1b71b0"
+    }
+  },
+  "2dfd84ec-106d-491b-b075-0ab37d80cf6c": {
+    "id": "2dfd84ec-106d-491b-b075-0ab37d80cf6c",
+    "series": "Tomica",
+    "number": "005",
+    "generation": "2",
+    "name_original": "トヨタ ソアラ 2800GT エクストラ",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/05-2.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0502a.jpg",
+      "https://tomica1970.jp/tomica/photo01/0502d.jpg",
+      "https://tomica1970.jp/tomica/photo01/0502b.jpg",
+      "https://tomica1970.jp/tomica/photo01/0502c.jpg",
+      "https://tomica1970.jp/tomica/photo01/0502e.jpg",
+      "https://tomica1970.jp/tomica/photo01/0502nc.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0502a.jpg",
+      "sha256": "96ff556bb6cbd9748c5d7c3f83de16319e8c4f7ebf7b4a88f9b5f4b1881f3b7b"
+    }
+  },
+  "21ec1c6d-a234-4832-8837-845027f037ac": {
+    "id": "21ec1c6d-a234-4832-8837-845027f037ac",
+    "series": "Tomica",
+    "number": "005",
+    "generation": "3",
+    "name_original": "トヨタ ソアラ",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/05-3.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/050301.jpg",
+      "https://tomica1970.jp/tomica/photo01/050304.jpg",
+      "https://tomica1970.jp/tomica/photo01/050307.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/050301.jpg",
+      "sha256": "92e150f6cd7ba7c00b4e626f169499e5341e2ce966de0399b6ff5c3c61bc25da"
+    }
+  },
+  "82024990-f3f1-4ed2-946e-0959b1219572": {
+    "id": "82024990-f3f1-4ed2-946e-0959b1219572",
+    "series": "Tomica",
+    "number": "005",
+    "generation": "7",
+    "name_original": "トヨタ ダイナ レッカー車",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/05-7.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/050701.JPG",
+      "https://tomica1970.jp/tomica/photo01/050702.JPG"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/050701.JPG",
+      "sha256": "bbcb69ad2450585702d69d901615734f035281a164b87e5fb2d21d2c65dcacce"
+    }
+  },
+  "46789bee-9a8e-4559-81bc-4d74a159ffc3": {
+    "id": "46789bee-9a8e-4559-81bc-4d74a159ffc3",
+    "series": "Tomica",
+    "number": "006",
+    "generation": "1",
+    "name_original": "ニッサン フェアレディ Z432",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/06-1.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0601a.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0601a.jpg",
+      "sha256": "42dfa293fb4d186372e05bfa8d21abeadfdeba5405f792a126ac2fd1ef6ce6d0"
+    }
+  },
+  "85128379-1a3a-4465-9289-6db5306ad954": {
+    "id": "85128379-1a3a-4465-9289-6db5306ad954",
+    "series": "Tomica",
+    "number": "006",
+    "generation": "2",
+    "name_original": "いすゞ ボンネットタイプバス",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/06-2.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0602a.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0602a.jpg",
+      "sha256": "c80d49c0baa699b5711431c3f4684cc0a340d910a577afc02f880803c5a0d53e"
+    }
+  },
+  "c156c0bd-b3ec-461e-a879-8092c85f2493": {
+    "id": "c156c0bd-b3ec-461e-a879-8092c85f2493",
+    "series": "Tomica",
+    "number": "006",
+    "generation": "3",
+    "name_original": "ニッサン シルビア 2000ZS E-X",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/06-3.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/0603a.jpg",
+      "https://tomica1970.jp/tomica/photo01/0603c.jpg",
+      "https://tomica1970.jp/tomica/photo01/0603d.jpg",
+      "https://tomica1970.jp/tomica/photo01/0603e.jpg",
+      "https://tomica1970.jp/tomica/photo01/0603b.jpg",
+      "https://tomica1970.jp/tomica/photo01/0603v1.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/0603a.jpg",
+      "sha256": "87d41dd799708f8259dc696fd5d271a75b241c687460002374e336f4bbd3949f"
+    }
+  },
+  "c47272e7-a728-4195-8bb8-11428f758f6b": {
+    "id": "c47272e7-a728-4195-8bb8-11428f758f6b",
+    "series": "Tomica",
+    "number": "006",
+    "generation": "5",
+    "name_original": "ニッサン シルビア",
+    "source_name": "たかがトミカ、されどトミカ",
+    "source_url": "https://tomica1970.jp/tomica/kaisetu/06-5.html",
+    "gallery_urls": [
+      "https://tomica1970.jp/tomica/photo01/060501.jpg",
+      "https://tomica1970.jp/tomica/photo01/060512.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://tomica1970.jp/tomica/photo01/060501.jpg",
+      "sha256": "ec2e924b8625b07405c7ecd6bb7cebfe60b81051fb59a9258c061fc667dfeb13"
+    }
+  },
+  "2e71f1f7-9595-49ec-bbc4-61e93d97faa9": {
+    "id": "2e71f1f7-9595-49ec-bbc4-61e93d97faa9",
+    "series": "Tomica",
+    "number": "024",
+    "generation": "1",
+    "name_original": "トヨタ ハイエース トラック",
+    "source_url": "https://ken-box.com/SHOP/2300000482621.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★24★トヨタハイエーストラック ※ドアノブチップ・荷台少汚れ・箱少スレ、凹み、汚れ・フタめくれ・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482621_1.jpg?t=20261130094529",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482621_2.jpg?t=20261130094529",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482621_3.jpg?t=20261130094529",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482621_4.jpg?t=20261130094530"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482621_2.jpg?t=20261130094529",
+      "sha256": "990903e6676b85d323e7d1e0caf52c8cf34f4361f1d8e540a50a6cdfc5b79436"
+    }
+  },
+  "7ebd2235-1923-41dd-bc12-440b512b3d85": {
+    "id": "7ebd2235-1923-41dd-bc12-440b512b3d85",
+    "series": "Tomica",
+    "number": "033",
+    "generation": "4",
+    "name_original": "トヨタ セリカ XX 2800GT",
+    "source_url": "https://ken-box.com/SHOP/2300000482638.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★33★トヨタセリカXX 2800GT ※タンポ少飛び・ニキビ・箱ヨレ、少汚れ・フタ少破れ・買取品・現状渡し?",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482638_1.jpg?t=20261130094530",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482638_2.jpg?t=20261130094530",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482638_3.jpg?t=20261130094531",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482638_4.jpg?t=20261130094531"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482638_2.jpg?t=20261130094530",
+      "sha256": "96c5c40b0de6a69f94a535667bba09f3787cdc116fc641e116988522b738a689"
+    }
+  },
+  "64c7bdbc-1fc1-4541-917a-f1df78685b7f": {
+    "id": "64c7bdbc-1fc1-4541-917a-f1df78685b7f",
+    "series": "Tomica",
+    "number": "035",
+    "generation": "1",
+    "name_original": "いすゞ エルフ ダンプ",
+    "source_url": "https://ken-box.com/SHOP/2300000482645.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★35★いすゞエルフ ダンプ ※箱スレ、少汚れ・フタ破れ、爪跡・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482645_1.jpg?t=20261130094531",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482645_2.jpg?t=20261130094532",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482645_3.jpg?t=20261130094532",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482645_4.jpg?t=20261130094532"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482645_2.jpg?t=20261130094532",
+      "sha256": "a873cb8aee4f59fed8acf120688cda12b95c0759b2cb1b6646eb92ae297b5d2b"
+    }
+  },
+  "21b0995b-8cc8-4cca-b701-a96d0b80f64b": {
+    "id": "21b0995b-8cc8-4cca-b701-a96d0b80f64b",
+    "series": "Tomica",
+    "number": "041",
+    "generation": "1",
+    "name_original": "三菱ふそう 東名高速バス",
+    "source_url": "https://ken-box.com/SHOP/2300000482676.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★41★三菱ふそう東名高速バス ※車体シール剥がれ・フロントガラス内側汚れ・箱少つぶれ、スレ、汚れ・フタめくれ・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482676_1.jpg?t=20261130094536",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482676_2.jpg?t=20261130094536",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482676_3.jpg?t=20261130094537",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482676_4.jpg?t=20261130094537"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482676_2.jpg?t=20261130094536",
+      "sha256": "13a1dc099a7ea58fcc6cabfec0f47eb66d9a2967b1846b40632aa0cc9814f621"
+    }
+  },
+  "60025151-2f28-4428-ad4f-af0fb387b645": {
+    "id": "60025151-2f28-4428-ad4f-af0fb387b645",
+    "series": "Tomica",
+    "number": "041",
+    "generation": "3",
+    "name_original": "日野 レインボー スケルトンバス",
+    "source_url": "https://ken-box.com/SHOP/2300000482683.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★41★日野レインボー スケルトンバス ※車体少汚れ・チップ・フロントガラス内側少くもり・箱スレ、汚れ・フタめくれ・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482683_1.jpg?t=20261130094537",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482683_2.jpg?t=20261130094538",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482683_3.jpg?t=20261130094538",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482683_4.jpg?t=20261130094538"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482683_2.jpg?t=20261130094538",
+      "sha256": "4270459dc6795c247bd4392925a1d48e346053772b74ec71e5011bb6e15e3ea7"
+    }
+  },
+  "34b31e11-7807-46b7-a255-81e93191f997": {
+    "id": "34b31e11-7807-46b7-a255-81e93191f997",
+    "series": "Tomica",
+    "number": "046",
+    "generation": "1",
+    "name_original": "マツダ ライトバス",
+    "source_url": "https://ken-box.com/SHOP/2300000482690.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★46★マツダライトバス (ピンク) ※フロントチップ・塗装少荒れ・箱スレ、汚れ・フタ少破れ、爪跡・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482690_1.jpg?t=20261130094539",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482690_2.jpg?t=20261130094539",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482690_3.jpg?t=20261130094539",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482690_4.jpg?t=20261130094540"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482690_2.jpg?t=20261130094539",
+      "sha256": "a54f8b308cb3de4270236aa3360968bf1b3720f716def19b6ff15abf273ab9ff"
+    }
+  },
+  "1e85d00d-5a5a-4d68-bfd5-dbef91781935": {
+    "id": "1e85d00d-5a5a-4d68-bfd5-dbef91781935",
+    "series": "Tomica",
+    "number": "053",
+    "generation": "1",
+    "name_original": "日野 ミキサー・カー",
+    "source_url": "https://ken-box.com/SHOP/2300000482706.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★53★日野ミキサー・カー(赤/オレンジタンク) ※タンク少汚れ・箱スレ、少汚れ・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482706_1.jpg?t=20261130094540",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482706_2.jpg?t=20261130094540",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482706_3.jpg?t=20261130094541",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482706_4.jpg?t=20261130094541"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482706_2.jpg?t=20261130094540",
+      "sha256": "89d5da63ba4ac1dca97435804664753d63de29688b7cd4783d79dd182369d249"
+    }
+  },
+  "6aade795-4473-4a5a-b030-37dfdc6f855e": {
+    "id": "6aade795-4473-4a5a-b030-37dfdc6f855e",
+    "series": "Tomica",
+    "number": "029",
+    "generation": "2",
+    "name_original": "日野 ハシゴ消防車",
+    "source_url": "https://ken-box.com/SHOP/2300000479317.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★29★日野ハシゴ 消防車 (赤) ※箱少汚れ、少スレ・フタ爪跡・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000479317_1.jpg?t=20261102093823",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000479317_2.jpg?t=20261102093823",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000479317_3.jpg?t=20261102093824",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000479317_4.jpg?t=20261102093824"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000479317_2.jpg?t=20261102093823",
+      "sha256": "3cf47f4c5eef4bb7ffb424611f0b88f0e2a8d162065c67243d268bb3d826684c"
+    }
+  },
+  "c1168171-eee4-416e-a457-27791354a621": {
+    "id": "c1168171-eee4-416e-a457-27791354a621",
+    "series": "Tomica",
+    "number": "077",
+    "generation": "2",
+    "name_original": "ニッサン グロリアバン パトロールカー",
+    "source_url": "https://ken-box.com/SHOP/2300000479362.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★77★日産グロリアバン パトロールカー（警視庁）※ルーフチップ・シール少剥がれ・一部貼済・箱汚れ・フタ破れ、値札剥がし跡・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000479362_1.jpg?t=20261102093831",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000479362_2.jpg?t=20261102093831",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000479362_3.jpg?t=20261102093831",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000479362_4.jpg?t=20261102093832"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000479362_2.jpg?t=20261102093831",
+      "sha256": "0b2fdefbd8abae0a33308aeec5e76a4bfc00e758f11835f68f134f5682f0df5b"
+    }
+  },
+  "80ab6586-5e37-44f8-ba07-68a3954a114f": {
+    "id": "80ab6586-5e37-44f8-ba07-68a3954a114f",
+    "series": "Tomica",
+    "number": "077",
+    "generation": "3",
+    "name_original": "トヨタ 自衛隊 ロケット車 (HQ15V型)",
+    "source_url": "https://ken-box.com/SHOP/2300000478471.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★77★トヨタ自衛隊ロケット車 HQ15V型 ※箱スレ、ヨレ、汚れ・フタ少破れ、爪跡・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478471_1.jpg?t=20261029093951",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478471_2.jpg?t=20261029093952",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478471_3.jpg?t=20261029093952",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478471_4.jpg?t=20261029093952"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478471_2.jpg?t=20261029093952",
+      "sha256": "4ed634aad545185fc0d8d869a9f86722b71ae44c3079e804b30b416c49a164fc"
+    }
+  },
+  "fab53905-32e1-464e-9014-9a9c678b8ead": {
+    "id": "fab53905-32e1-464e-9014-9a9c678b8ead",
+    "series": "Tomica",
+    "number": "069",
+    "generation": "3",
+    "name_original": "トヨタ 自衛隊 トラック",
+    "source_url": "https://ken-box.com/SHOP/2300000478488.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★69★トヨタ自衛隊 トラック ※箱スレ、少汚れ、穴あき・フタ少めくれ・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478488_1.jpg?t=20261029093953",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478488_2.jpg?t=20261029093953",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478488_3.jpg?t=20261029093953",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478488_4.jpg?t=20261029093953"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478488_2.jpg?t=20261029093953",
+      "sha256": "2dd720039f2161ce28f74af30b8d76af3950dce327a377b30f4b0a29e4622d15"
+    }
+  },
+  "046d95bc-b063-4358-9c64-46745295e852": {
+    "id": "046d95bc-b063-4358-9c64-46745295e852",
+    "series": "Tomica",
+    "number": "069",
+    "generation": "2",
+    "name_original": "トヨタ マークII 2600 グランデ",
+    "source_url": "https://ken-box.com/SHOP/2300000478495.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　黒箱★69★トヨタマークII 2600 グランデ(パール青) ※箱スレ、角つぶれ、汚れ・フタ少破れ、爪跡・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478495_1.jpg?t=20261029093954",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478495_2.jpg?t=20261029093954",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478495_3.jpg?t=20261029093954",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478495_4.jpg?t=20261029093955"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000478495_2.jpg?t=20261029093954",
+      "sha256": "7daf44b327ee5be2b1e335a6927969b18c28eb1d8d10cbbf08c14a0be5e3f997"
+    }
+  },
+  "c6b80ac2-c7b2-48a7-982c-ea304febe860": {
+    "id": "c6b80ac2-c7b2-48a7-982c-ea304febe860",
+    "series": "Tomica",
+    "number": "006",
+    "generation": "11",
+    "name_original": "日産 キックス",
+    "source_url": "https://ken-box.com/SHOP/2300000481914.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　赤箱★6★日産キックス ※TAKARATOMYロゴ・新車シール2021年・箱少スレ・フタ爪跡・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000481914_1.jpg?t=20261124093802",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000481914_2.jpg?t=20261124093802",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000481914_3.jpg?t=20261124093802",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000481914_4.jpg?t=20261124093803"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000481914_2.jpg?t=20261124093802",
+      "sha256": "3297d162588366751dc5b1e686936b983b0895e02f0f3164a7cebdbb1e4c724c"
+    }
+  },
+  "cf0ed242-fb77-4081-a112-5f9943a9c3f9": {
+    "id": "cf0ed242-fb77-4081-a112-5f9943a9c3f9",
+    "series": "Tomica",
+    "number": "026",
+    "generation": "8",
+    "name_original": "マツダ ロードスター",
+    "source_url": "https://ken-box.com/SHOP/2300000481976.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　赤箱★26★マツダロードスター ※TAKARATOMYロゴ・新車シール2016年・箱少スレ・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000481976_1.jpg?t=20261124093811",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000481976_2.jpg?t=20261124093811",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000481976_3.jpg?t=20261124093812",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000481976_4.jpg?t=20261124093812"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000481976_2.jpg?t=20261124093811",
+      "sha256": "f181a76312e1c013e7f3e96110f246e7a44b26633297a54d77a2243967f4a356"
+    }
+  },
+  "0923ba82-56b8-469c-8420-e87f5bd24c68": {
+    "id": "0923ba82-56b8-469c-8420-e87f5bd24c68",
+    "series": "Tomica",
+    "number": "067",
+    "generation": "10",
+    "name_original": "トヨタ ハイラックス",
+    "source_url": "https://ken-box.com/SHOP/2300000482003.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　赤箱★67★トヨタハイラックス ※TAKARATOMYロゴ・新車シール2021年・箱少スレ・フタ破れ・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482003_1.jpg?t=20261124093815",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482003_2.jpg?t=20261124093815",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482003_3.jpg?t=20261124093815",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482003_4.jpg?t=20261124093816"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482003_2.jpg?t=20261124093815",
+      "sha256": "2ddff08af985ca75900faff5e03d83b21510369fea0aea19ba1c4096f9486227"
+    }
+  },
+  "3bbf4e6d-de9e-4de8-a525-16073236b109": {
+    "id": "3bbf4e6d-de9e-4de8-a525-16073236b109",
+    "series": "Tomica",
+    "number": "097",
+    "generation": "6",
+    "name_original": "トヨタ タウンエース",
+    "source_url": "https://ken-box.com/SHOP/2300000482041.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　赤箱★97★トヨタタウンエース ※TAKARATOMYロゴ・新車シール2009年・箱少スレ、たわみ、テープ貼・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482041_1.jpg?t=20261124093821",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482041_2.jpg?t=20261124093822",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482041_3.jpg?t=20261124093822",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482041_4.jpg?t=20261124093823"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482041_2.jpg?t=20261124093822",
+      "sha256": "205db3e64add397c643d77488b4f5e04e6c65b53737281972a953a92f417eb3e"
+    }
+  },
+  "cfc6a663-138b-4a5c-82fa-f54500becaa8": {
+    "id": "cfc6a663-138b-4a5c-82fa-f54500becaa8",
+    "series": "Tomica",
+    "number": "060",
+    "generation": "2",
+    "name_original": "三菱 ローザ幼稚園バス",
+    "source_url": "https://ken-box.com/SHOP/2300000482065.html",
+    "source_name": "KENBOX",
+    "source_title": "トミカ　赤箱★60★三菱ローザ幼稚園バス ※TOMY青ロゴ・チップ・箱スレ、少汚れ・フタ少破れ・買取品・現状渡し",
+    "review": "visual_review_20261202",
+    "gallery_urls": [
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482065_1.jpg?t=20261124093824",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482065_2.jpg?t=20261124093825",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482065_3.jpg?t=20261124093825",
+      "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482065_4.jpg?t=20261124093825"
+    ],
+    "caption": "原包装盒与车型实拍",
+    "image": {
+      "url": "https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/2300000482065_2.jpg?t=20261124093825",
+      "sha256": "364ccb9f752b397479de62c278225a5027ac3e2246a8dba555cb81858d5aacf8"
+    }
+  },
+  "9ab0b130-34d7-4547-a152-d4be88903a69": {
+    "id": "9ab0b130-34d7-4547-a152-d4be88903a69",
+    "series": "Tomica Dream",
+    "number": "SP",
+    "generation": "",
+    "name_original": "パンどろぼう · 絵本コレクション · イベント・記念・シリーズ ドリームトミカ · SP J2124",
+    "jan": "4904810934066",
+    "source_url": "https://www.1999.co.jp/11100703",
+    "image": {
+      "url": "https://www.1999.co.jp/itbig110/11100703p.jpg",
+      "sha256": "0127637e377875f51339838aa547916565733e0dd72ddfdc26ddbd7e18f0de78"
+    },
+    "source_name": "Hobby Search",
+    "gallery_urls": [
+      "https://www.1999.co.jp/itbig110/11100703p.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "包装盒正面"
+  },
+  "2bfdc767-8e5d-5eb9-898b-72e70f7ed06e": {
+    "id": "2bfdc767-8e5d-5eb9-898b-72e70f7ed06e",
+    "series": "Tomica Premium",
+    "number": "SP",
+    "generation": "",
+    "name_original": "トミカプレミアム 24 トヨタ マークX 覆面パトロールカー",
+    "jan": "4904810092872",
+    "source_url": "https://www.1999.co.jp/11333763",
+    "image": {
+      "url": "https://www.1999.co.jp/itbig133/11333763p2.jpg",
+      "sha256": "ff7cc5499158e4e8fbb3751cbd8eda560afb4959e1edd2c060e85be95d3c1636"
+    },
+    "source_name": "Hobby Search",
+    "gallery_urls": [
+      "https://www.1999.co.jp/itbig133/11333763p2.jpg"
+    ],
+    "review": "visual_review_20261202",
+    "caption": "包装盒正面"
+  }
+}

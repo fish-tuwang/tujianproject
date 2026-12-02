@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from .repository import CatalogError, CatalogRepository
 from .schemas import PokemonQuery, TomicaQuery
 from .tomica_mall_media import image_urls, serve_image
+from .tomica_extra_packaging import enrich as enrich_packaging
 
 router = APIRouter(prefix='/api')
 router.add_api_route('/tomica-mall-images/{digest}', serve_image, methods=['GET'])
@@ -30,18 +31,18 @@ def public_cached(request, session, source, view, params, loader, missing='Êù°Áõ
         from .tomica_mall_backfill import list_packaging_covers
         original_loader = loader
         loader = lambda repo: list_packaging_covers(original_loader(repo), session)
-        view = 'packaging-v1:' + view
+        view = 'packaging-v2:' + view
     cache = request.app.state.cache
     repo = CatalogRepository(session, cache)
     revision = repo.get_revision(source)
     key = f'api:{source}:{revision}:{view}:' + cache.signature(params)
     value = cache.get_json(key)
     if value is not None:
-        return JSONResponse(image_urls(value) if source == 'tomica' else value, headers={'X-Catalog-Cache': 'hit'})
+        return JSONResponse(image_urls(enrich_packaging(value, request.app.state.settings)) if source == 'tomica' else value, headers={'X-Catalog-Cache': 'hit'})
     value = cache.remember(key, lambda: loader(repo), ttl=ttl)
     if value is None:
         raise CatalogError('NOT_FOUND', missing, 404)
-    return JSONResponse(jsonable_encoder(image_urls(value) if source == 'tomica' else value), headers={'X-Catalog-Cache': 'miss'})
+    return JSONResponse(jsonable_encoder(image_urls(enrich_packaging(value, request.app.state.settings)) if source == 'tomica' else value), headers={'X-Catalog-Cache': 'miss'})
 
 
 @router.get('/reference-images/{asset_id}')

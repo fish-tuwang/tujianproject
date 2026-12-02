@@ -179,7 +179,7 @@ def list_packaging_covers(value, session):
         if picture and re.fullmatch(r'[a-f0-9]{64}', picture.get('sha256', '')):
             rows[entry.entity_id].update(image_url=None, source_image_url=None,
                 preview_image_url='/api/tomica/official-images/' + picture['sha256'],
-                image_status='ready', image_attribution='TAKARA TOMY')
+                image_status='ready', image_attribution='TAKARA TOMY', packaging_verified=True)
             selected.add(entry.entity_id)
     return value
 
@@ -381,6 +381,8 @@ class GalleryBackfill:
                     self.state = {'status': 'another_worker_running'}
                     return
                 self.collect()
+                from .tomica_extra_packaging import warm as warm_packaging
+                warm_packaging(self.app.state.settings, self.stop)
                 from .tomica_release_years import run as fill_years
                 fill_years(self.app, self.directory)
         except Exception as error:
