@@ -1,0 +1,87 @@
+import './catalog-branding.js';
+
+const kinds={minigt:{name:'MINI GT',description:'在 1:64 的世界里，发现精细比例与丰富涂装。'},bburago:{name:'比美高 Bburago',description:'从经典公路车到赛道传奇，探索不同比例的合金收藏。'},hotwheels:{name:'风火轮 Hot Wheels',description:'让热爱疾驰，探索收藏系列与特别涂装。'}};
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let kind,sequence=0,detailSequence=0,timer,controller,totalPages=1,returnY=0;
+const fields=['q','brand','scale','series','edition','year'];
+let params;
+function readRoute(){
+  params=new URLSearchParams(location.search);kind=params.get('catalog');
+  if(!kinds[kind])kind='minigt';
+  params.set('catalog',kind);
+  const page=Number(params.get('page')),size=Number(params.get('page_size'));
+  params.set('page',Number.isInteger(page)&&page>0?page:1);
+  params.set('page_size',[20,40,60,100].includes(size)?size:20);
+}
+function writeRoute(){history.replaceState(null,'',location.pathname+'?'+params.toString()+location.hash);}
+async function request(path,query={},signal){
+  const response=await fetch('/api/diecast/'+path+'?'+new URLSearchParams(query),{signal,credentials:'same-origin'});
+  if(response.status===401){window.CatalogAuth?.expire();throw new Error('请重新登录');}
+  const data=await response.json();if(!response.ok)throw new Error(data.message||'加载失败，请重试');return data;
+}
+function photo(url,name,lazy=true){return `<img src="${esc(url)}" alt="${esc(name)}" loading="${lazy?'lazy':'eager'}" decoding="async">`;}
+function images(root){root.querySelectorAll('img').forEach(img=>{img.onerror=()=>{img.parentElement.classList.add('failed');img.alt='原图暂不可用';};});}
+function setTheme(){
+  document.body.dataset.catalog=kind;const info=kinds[kind];$('catalog-title').textContent=info.name+' 图鉴';$('brand-label').textContent=info.name;$('hero-mark').textContent=info.name;$('catalog-description').textContent=info.description;
+}
+function filterParams(){return Object.fromEntries([...fields,'page','page_size'].filter(key=>params.get(key)).map(key=>[key,params.get(key)]));}
+async function load(){
+  const ticket=++sequence;controller?.abort();controller=new AbortController();
+  $('result-count').textContent='正在检索车型…';$('cards').setAttribute('aria-busy','true');
+  try{
+    const result=await request(kind,filterParams(),controller.signal);if(ticket!==sequence)return;
+    totalPages=result.total_pages;$('result-count').textContent=`共 ${result.total.toLocaleString()} 款车型 · 第 ${result.page} / ${totalPages} 页`;
+    $('cards').innerHTML=result.items.map(row=>`<button class="dc-card" data-id="${esc(row.id)}" aria-label="查看 ${esc(row.name)}"><span class="dc-cover">${photo(row.image_url,row.name)}</span><span class="dc-card-info"><span class="dc-sku">${esc(row.sku||row.series)}</span><span class="dc-name">${esc(row.name)}</span><span class="dc-brand">${esc(row.brand||kinds[kind].name)}</span><span class="dc-card-bottom"><em>${esc(row.scale||'比例未标注')}</em><span>${esc(row.release_year?row.release_year+' 年':row.edition)} ↗</span></span></span></button>`).join('')||'<p class="dc-empty">没有找到匹配车型，试试其他名称或筛选条件。</p>';
+    images($('cards'));$('previous').disabled=result.page<=1;$('next').disabled=result.page>=totalPages;$('page-label').textContent=`${result.page} / ${totalPages}`;$('page-jump').value=result.page;$('page-jump').max=totalPages;
+  }catch(error){if(error.name!=='AbortError'&&ticket===sequence){$('result-count').textContent=error.message;$('cards').innerHTML='<p class="dc-empty">暂时无法加载，请点击重置筛选重试。</p>';}}
+  finally{if(ticket===sequence)$('cards').removeAttribute('aria-busy');}
+}
+function browse(key,value){
+  if(value)params.set(key,value);else params.delete(key);
+  if(key!=='page')params.set('page',1);writeRoute();load();
+  if(key==='page')$('collection').scrollIntoView({behavior:'instant'});
+}
+function closeImage(){if($('dc-image').open)$('dc-image').close();$('full-image').src='';}
+function closeDetail(){closeImage();detailSequence++;$('dc-detail').close();history.replaceState(null,'',location.pathname+'?'+params);window.scrollTo({top:returnY,behavior:'instant'});}
+function zoom(url,name){$('full-image').classList.remove('expanded');$('full-image').src=url;$('full-image').alt=name;$('image-caption').textContent=name;$('dc-image').showModal();}
+function fact(name,value){return `<div><dt>${esc(name)}</dt><dd>${esc(value||'未提供')}</dd></div>`;}
+async function showDetail(identity){
+  const ticket=++detailSequence;returnY=window.scrollY;
+  history.replaceState(null,'',location.pathname+'?'+params+'#model='+encodeURIComponent(identity));
+  $('detail-brand').textContent=kinds[kind].name+' / MODEL ARCHIVE';$('detail-content').innerHTML='<p class="dc-loading">正在打开车型档案…</p>';if(!$('dc-detail').open)$('dc-detail').showModal();
+  try{
+    const row=await request(kind+'/'+encodeURIComponent(identity));if(ticket!==detailSequence)return;
+    const price=row.price?`${row.currency} ${row.price}`:null;
+    $('detail-content').innerHTML=`<div class="dc-detail-layout"><button class="dc-detail-hero" data-photo="${esc(row.gallery[0])}" aria-label="放大 ${esc(row.name)}">${photo(row.gallery[0],row.name,false)}</button><div class="dc-detail-heading"><span class="dc-kicker">${esc(row.sku||kinds[kind].name)}</span><h2>${esc(row.name)}</h2><dl class="dc-facts">${fact('汽车品牌',row.brand)}${fact('比例',row.scale)}${fact('产品系列',row.series)}${fact('产品类型',row.edition)}${fact('发售日期',row.release_date||row.release_year)}${fact('官方标价',price)}${fact('商品编号',row.sku)}${fact('商品状态',row.status)}</dl></div></div><div class="dc-gallery">${row.gallery.map((url,i)=>`<button data-photo="${esc(url)}" aria-label="放大第 ${i+1} 张图片">${photo(url,row.name+' · '+(i+1),i>2)}</button>`).join('')}</div>${row.description?`<p class="dc-detail-copy">${esc(row.description)}</p>`:''}`;
+    images($('detail-content'));$('detail-content').querySelectorAll('[data-photo]').forEach(button=>button.onclick=()=>zoom(button.dataset.photo,row.name));
+  }catch(error){if(ticket===detailSequence)$('detail-content').innerHTML=`<p class="dc-loading">${esc(error.message)}</p>`;}
+}
+async function initialize(){
+  readRoute();setTheme();$('page-size').value=params.get('page_size');$('q').value=params.get('q')||'';
+  try{
+    const data=await request(kind+'/filters');
+    for(const key of ['brand','scale','series','edition']){
+      const select=$(key);select.innerHTML=select.options[0].outerHTML+(data[key]||[]).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');select.value=params.get(key)||'';
+    }
+    $('year-index').innerHTML=[['','全部年份'],...data.years.map(y=>[String(y),y+' 年']),['unknown','未标注年份']].map(([value,label])=>`<button type="button" data-year="${value}" class="${(params.get('year')||'')===value?'active':''}">${label}</button>`).join('');
+    $('coverage').textContent=data.coverage.scope||'';
+  }catch(error){$('coverage').textContent=error.message;}
+  await load();
+  const id=new URLSearchParams(location.hash.slice(1)).get('model');if(id)showDetail(id);
+}
+$('filters').onsubmit=event=>{event.preventDefault();clearTimeout(timer);browse('q',$('q').value.trim());};
+$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>browse('q',$('q').value.trim()),300);};
+for(const key of ['brand','scale','series','edition'])$(key).onchange=()=>browse(key,$(key).value);
+$('year-index').onclick=event=>{const b=event.target.closest('[data-year]');if(!b)return;$('year-index').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));browse('year',b.dataset.year);};
+$('page-size').onchange=()=>browse('page_size',$('page-size').value);
+$('previous').onclick=()=>browse('page',Math.max(1,Number(params.get('page'))-1));$('next').onclick=()=>browse('page',Math.min(totalPages,Number(params.get('page'))+1));
+$('page-jump').onchange=()=>{const value=Number($('page-jump').value);if(Number.isInteger(value)&&value>0&&value<=totalPages)browse('page',value);};
+$('reset-filters').onclick=()=>{params=new URLSearchParams({catalog:kind,page:'1',page_size:'20'});writeRoute();initialize();};
+$('cards').onclick=event=>{const b=event.target.closest('[data-id]');if(b)showDetail(b.dataset.id);};
+$('close-dc-detail').onclick=closeDetail;$('close-dc-image').onclick=closeImage;
+$('dc-detail').addEventListener('cancel',event=>{event.preventDefault();closeDetail();});$('dc-image').addEventListener('cancel',event=>{event.preventDefault();closeImage();});
+for(const [id,close] of [['dc-detail',closeDetail],['dc-image',closeImage]])$(id).addEventListener('click',event=>{const r=$(id).getBoundingClientRect();if(event.target===$(id)&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();});
+$('full-image').onclick=()=>{$('full-image').classList.toggle('expanded');};
+window.addEventListener('popstate',()=>{if($('dc-detail').open)closeDetail();initialize();});
+await window.CatalogAuth?.ready;initialize();

@@ -126,7 +126,7 @@ def service_request(request, settings):
 
 def document_request(request):
     path = request.url.path
-    return request.method in {'GET', 'HEAD'} and (path in {'/', '/preview', '/preview/', '/preview/index.html', '/preview/gunpla.html', '/account', '/account/'}
+    return request.method in {'GET', 'HEAD'} and (path in {'/', '/preview', '/preview/', '/preview/index.html', '/preview/gunpla.html', '/preview/diecast.html', '/account', '/account/'}
                                                 or request.headers.get('sec-fetch-dest') == 'document')
 
 

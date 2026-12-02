@@ -1,0 +1,37 @@
+# MINI GT、比美高、风火轮图鉴
+
+## 入口与数据
+
+- `/preview/diecast.html?catalog=minigt`
+- `/preview/diecast.html?catalog=bburago`
+- `/preview/diecast.html?catalog=hotwheels`
+
+沿用原站登录和单会话限制。普通图鉴账号可以浏览，不增加机器人控制面板权限。数据快照位于 `backend/data/diecast-catalog.json`，不变更现有数据库结构。
+
+2026-12-02 首轮：MINI GT 1,310 款、Bburago 197 款、Hot Wheels 629 款。按官网商品身份区分涂装与套装，不用车名模糊合并。MINI GT 覆盖官网 Full Collection、KAIDO HOUSE、地区限定、Limited Edition 和套装索引；Bburago 为官网商店；Hot Wheels 为 Mattel Collectors 目录，**不是历年基础款全量**。范围和失败页保存在快照 coverage 中。
+
+官网没有明确标注的发售日期不以网页上传日期、车辆年份或 SKU 推算；价格保留官网币种。页面不展示来源跳转，但快照保留来源用于后续核对。
+
+## 再次采集
+
+在仓库根目录执行（每次更新用新的缓存目录，旧目录仅用于断点续采）：
+
+```sh
+python scripts/collect_diecast.py --cache artifacts/diecast-crawl-YYYYMMDD
+```
+
+如需在开发端预抓全部 MINI GT 详情图库，加 `--details`。否则启动后后台逐步补齐，用户打开未预抓条目时也会即时采集对应商品页。HTML 请求每主机至少间隔两秒，不绕过登录或验证。
+
+采集完检查 coverage、身份去重和图片允许域，再提交快照并推送。Mac 自动更新会同步快照，无额外宿主安装步骤。本次不改变原多美卡／高达定时任务，也不为三个新品牌增加未约定的周期。
+
+## 缓存与日志
+
+缓存位于现有 `artifact_dir/diecast` 持久目录，按 URL SHA-256 保存。源 URL 只能来自登记的制造商快照或对应 MINI GT 详情页；原图保留原始字节，列表使用官网 CDN 提供的 640px 缩略图。接口读取 Redis 和磁盘缓存。启动后先交错预热三个品牌封面，再继续详情图库；首次缓存未完成时仍可能有冷加载。外部图片失败返回 502，不写入伪图或坏文件。
+
+采集相关事件写入既有 collection 审计日志：`diecast_cover_failed`、`diecast_covers_warmed`、`diecast_detail_failed`、`diecast_gallery_failed`、`diecast_warm_finished`。重复启动会复用已缓存文件。
+
+多美卡清晰照片清单位于 `backend/data/tomica-clear-photos.json`，目前补充同涂装的 2001 年第35届东京车展 No.4 五十铃117 Coupe：9张600×450实拍，对比旧图200×150。精确绑定车型和版本10-2-21；其他涂装不替换。
+
+## 官网标识
+
+新增图鉴导航与 favicon 使用官网公开标识原文件：MINI GT 的 `img/logo_3.svg`，Bburago 的 Shopify `Logo_1.svg`，Mattel 的 `Logo-HW_2x` PNG。白色标识使用深色底，不重绘为其他商标。

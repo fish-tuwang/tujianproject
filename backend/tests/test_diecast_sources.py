@@ -1,0 +1,40 @@
+from backend.app.sources.diecast import mini_listing, mini_detail, shopify_products
+
+
+def product(title, **overrides):
+    return dict(id=1, title=title, handle='model', tags=['Category: Vehicles'], vendor='Bburago',
+                body_html='<p>Die-cast model in 1:64 scale</p>',
+                variants=[dict(sku='SKU-01', price='15.00', available=True)],
+                images=[dict(src='https://cdn.shopify.com/s/files/1/car.jpg')], **overrides)
+
+
+def test_shopify_preserves_original_and_does_not_invent_release_year():
+    rows = shopify_products({'products': [product('2020 Chevrolet Corvette 1:43')]}, 'bburago')
+    assert rows[0]['release_year'] is None
+    assert rows[0]['brand'] == 'Chevrolet'
+    assert rows[0]['scale'] == '1:43'
+    assert rows[0]['gallery_urls'] == ['https://cdn.shopify.com/s/files/1/car.jpg']
+    assert rows[0]['currency'] == 'EUR'
+    rows = shopify_products({'products': [product('2022 Hot Wheels Car Culture Mix')]}, 'hotwheels')
+    assert rows[0]['release_year'] == 2022
+    assert rows[0]['series'] == 'Car Culture'
+
+
+def test_excludes_accessories_rc_and_merch_but_keeps_car_sets():
+    names = ['Hot Wheels R/C Cybertruck', 'Hot Wheels RLC Exclusive Real Riders Wheels Pack – Set 4',
+             'Hot Wheels Die Cast T-Shirt', 'Hot Wheels Star Wars Starships A', 'Kaido House BBS Tent V2']
+    assert shopify_products({'products': [product(n) for n in names]}, 'hotwheels') == []
+    for name in ['Hot Wheels Premium 5-Pack', 'Model Kit Ferrari 1:24 with Helmet and Display Base']:
+        assert shopify_products({'products': [product(name)]}, 'hotwheels')
+
+
+def test_mini_uses_exact_id_sku_and_detail_gallery_not_related_products():
+    html = '''<div class="pd-list-in"><img src="upload/car.jpg"><a class="h6" href="index.php?action=product-detail&id=42">Nissan Skyline R32</a><p>MGT0042</p><a>Released</a></div>
+    <a class="cdp_i" href="index.php?action=product-list&p=12">12</a>'''
+    rows, pages = mini_listing(html)
+    assert pages == 12 and rows[0]['id'] == 'minigt-42'
+    assert rows[0]['sku'] == 'MGT0042' and rows[0]['brand'] == 'Nissan'
+    detail = mini_detail('''<div class="info-list"><li>Scale<span>1:64</span></li><li>Marque<span>Nissan</span></li></div>
+    <div class="pro_wrap-d"><img src="upload/real.jpg"></div><div class="related"><img src="wrong.jpg"></div>''')
+    assert detail['gallery_urls'] == ['https://minigt.tsm-models.com/upload/real.jpg']
+    assert detail['brand'] == 'Nissan'

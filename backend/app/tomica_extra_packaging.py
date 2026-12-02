@@ -61,6 +61,8 @@ def cached(record, settings):
 def enrich(value, settings):
     if not isinstance(value, dict):
         return value
+    from .tomica_clear_photos import enrich as enrich_clear_photos
+    value = enrich_clear_photos(value, settings)
     listing = 'items' in value
     for item in value.get('items', []) if listing else [value]:
         record = records().get(item.get('id'))

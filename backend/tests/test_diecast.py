@@ -1,0 +1,86 @@
+from copy import deepcopy
+
+from fastapi.testclient import TestClient
+import pytest
+
+from backend.app import diecast
+from backend.app.config import Settings
+from backend.app.main import create_app
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    rows = []
+    for i, year in enumerate([None, 2024, 2026, 2025]):
+        rows.append(dict(id=f'minigt-{i}', catalog='minigt', source_key=str(i), name=f'Nissan Model {i}',
+                         sku=f'MGT{i}', brand='Nissan', scale='1:64', series='MINI GT', edition='普通款',
+                         release_year=year, release_date=None, price=None, currency=None, status='已发布',
+                         source_url=f'https://minigt.tsm-models.com/index.php?action=product-detail&id={i}',
+                         gallery_urls=[f'https://minigt.tsm-models.com/upload/{i}.jpg'], detail_collected=True))
+    monkeypatch.setattr(diecast, 'snapshot', lambda: {'items': deepcopy(rows), 'coverage': {'minigt': {'scope': 'fixture'}}, 'collected_at': '2026-12-02'})
+    app = create_app(Settings(_env_file=None, database_url='sqlite://', artifact_dir=str(tmp_path), auth_enabled=False))
+    with TestClient(app) as value:
+        yield value
+
+
+def test_search_filters_pagination_and_detail_identity(client):
+    first = client.get('/api/diecast/minigt?page_size=2').json()
+    assert [r['release_year'] for r in first['items']] == [2026, 2025]
+    second = client.get('/api/diecast/minigt?page_size=2&page=2').json()
+    assert [r['release_year'] for r in second['items']] == [2024, None]
+    assert first['total'] == 4 and second['total_pages'] == 2
+    found = client.get('/api/diecast/minigt?q=MGT2&scale=1:64&brand=Nissan').json()['items']
+    assert len(found) == 1 and found[0]['id'] == 'minigt-2'
+    assert client.get('/api/diecast/minigt?year=unknown').json()['items'][0]['id'] == 'minigt-0'
+    detail = client.get('/api/diecast/minigt/minigt-2').json()
+    assert detail['gallery'] and 'source_url' not in detail
+    assert client.get('/api/diecast/bburago/minigt-2').status_code == 404
+    assert client.get('/api/diecast/no-such-brand').status_code == 404
+    assert client.get('/api/diecast/minigt?page_size=101').status_code == 422
+    assert client.get('/api/diecast/minigt/filters').json()['years'] == [2026, 2025, 2024]
+
+
+def test_image_allowlist_original_bytes_and_repeated_cache(client, monkeypatch):
+    store = client.app.state.diecast
+    calls = []
+    body = b'\xff\xd8\xff\xe0original'
+    monkeypatch.setattr(store, 'fetch', lambda url: calls.append(url) or body)
+    digest = diecast.image_key('https://minigt.tsm-models.com/upload/2.jpg')
+    url = '/api/diecast/images/' + digest
+    first = client.get(url)
+    assert first.status_code == 200 and first.content == body
+    assert client.get(url).content == body and len(calls) == 1
+    assert client.get(url, headers={'If-None-Match': first.headers['etag']}).status_code == 304
+    assert client.get('/api/diecast/images/' + 'a' * 64).status_code == 404
+    assert not diecast.valid_url('https://127.0.0.1/file.jpg')
+    assert not diecast.valid_url('https://cdn.shopify.com.evil.test/s/files/x.jpg')
+    assert not diecast.valid_url('https://cdn.shopify.com:444/s/files/x.jpg')
+
+
+def test_private_new_pages_and_images_require_login(tmp_path):
+    settings = Settings(_env_file=None, database_url='sqlite://', artifact_dir=str(tmp_path),
+                        auth_enabled=True, auth_store_path=str(tmp_path / 'auth.sqlite3'))
+    app = create_app(settings)
+    with TestClient(app) as value:
+        assert value.get('/api/diecast/minigt').status_code == 401
+        assert value.get('/api/diecast/images/' + 'a' * 64).status_code == 401
+        assert value.get('/preview/diecast.html', follow_redirects=False).status_code == 303
+
+
+def test_clear_photos_match_only_reviewed_model_and_variant(tmp_path):
+    from backend.app.tomica_clear_photos import records, enrich
+    from backend.app.tomica_mall_media import media_directories
+    identity, record = next(iter(records().items()))
+    settings = Settings(_env_file=None, artifact_dir=str(tmp_path))
+    row = dict(id=identity, **{k: record[k] for k in ['series', 'number', 'generation']},
+               source_image_url='http://tomica.minibird.jp/t-tomica/number/tomica%20collection2%20537.jpg',
+               variants=[{'variant_code': '10-2-21'}, {'variant_code': '10-2-28', 'image_url': 'unchanged'}])
+    assert enrich(deepcopy(row), settings)['clear_gallery'] == []
+    target = media_directories(settings)[0]
+    target.mkdir(parents=True)
+    (target / (record['images'][0]['sha256'] + '.image')).write_bytes(b'fixture')
+    result = enrich(deepcopy(row), settings)
+    assert len(result['clear_gallery']) == 1 and result['image_url'].startswith('/api/tomica-mall-images/')
+    assert result['variants'][0]['image_url'] == result['image_url']
+    assert result['variants'][1]['image_url'] == 'unchanged'
+    assert 'clear_gallery' not in enrich(dict(row, generation='1'), settings)
