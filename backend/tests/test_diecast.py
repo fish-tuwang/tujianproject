@@ -57,6 +57,14 @@ def test_image_allowlist_original_bytes_and_repeated_cache(client, monkeypatch):
     assert not diecast.valid_url('https://cdn.shopify.com:444/s/files/x.jpg')
 
 
+def test_mini_listing_cover_is_independent_from_full_detail_gallery():
+    row = dict(id='minigt-42', cover_url='https://minigt.tsm-models.com/upload/list.jpg',
+               gallery_urls=['https://minigt.tsm-models.com/upload/full.jpg'])
+    assert diecast.public(row)['image_url'].endswith(diecast.image_key(row['cover_url']))
+    assert diecast.public(row, detail=True)['gallery'][0].endswith(diecast.image_key(row['gallery_urls'][0]))
+    assert 'cover_url' not in diecast.public(row)
+
+
 def test_private_new_pages_and_images_require_login(tmp_path):
     settings = Settings(_env_file=None, database_url='sqlite://', artifact_dir=str(tmp_path),
                         auth_enabled=True, auth_store_path=str(tmp_path / 'auth.sqlite3'))

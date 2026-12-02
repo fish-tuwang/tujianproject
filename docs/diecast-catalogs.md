@@ -26,7 +26,7 @@ python scripts/collect_diecast.py --cache artifacts/diecast-crawl-YYYYMMDD
 
 ## 缓存与日志
 
-缓存位于现有 `artifact_dir/diecast` 持久目录，按 URL SHA-256 保存。源 URL 只能来自登记的制造商快照或对应 MINI GT 详情页；原图保留原始字节，列表使用官网 CDN 提供的 640px 缩略图。接口读取 Redis 和磁盘缓存。启动后先交错预热三个品牌封面，再继续详情图库；首次缓存未完成时仍可能有冷加载。外部图片失败返回 502，不写入伪图或坏文件。
+缓存位于现有 `artifact_dir/diecast` 持久目录，按 URL SHA-256 保存。源 URL 只能来自登记的制造商快照或对应 MINI GT 详情页；原图保留原始字节，列表使用 MINI GT 原有封面或官网 CDN 提供的 640px 缩略图，详情保持完整原图。接口读取 Redis 和磁盘缓存。启动后先交错预热三个品牌封面，再继续详情图库；首次缓存未完成时仍可能有冷加载。外部图片失败返回 502，不写入伪图或坏文件。
 
 采集相关事件写入既有 collection 审计日志：`diecast_cover_failed`、`diecast_covers_warmed`、`diecast_detail_failed`、`diecast_gallery_failed`、`diecast_warm_finished`。重复启动会复用已缓存文件。
 

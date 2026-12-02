@@ -34,6 +34,7 @@ def test_mini_uses_exact_id_sku_and_detail_gallery_not_related_products():
     rows, pages = mini_listing(html)
     assert pages == 12 and rows[0]['id'] == 'minigt-42'
     assert rows[0]['sku'] == 'MGT0042' and rows[0]['brand'] == 'Nissan'
+    assert rows[0]['cover_url'] == 'https://minigt.tsm-models.com/upload/car.jpg'
     detail = mini_detail('''<div class="info-list"><li>Scale<span>1:64</span></li><li>Marque<span>Nissan</span></li></div>
     <div class="pro_wrap-d"><img src="upload/real.jpg"></div><div class="related"><img src="wrong.jpg"></div>''')
     assert detail['gallery_urls'] == ['https://minigt.tsm-models.com/upload/real.jpg']

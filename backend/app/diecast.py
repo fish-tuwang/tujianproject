@@ -56,6 +56,10 @@ def thumbnail(url):
     return urlunsplit(parts._replace(query=urlencode(query)))
 
 
+def cover_url(row):
+    return thumbnail(row.get('cover_url') or row['gallery_urls'][0])
+
+
 def valid_url(url):
     parts = urlsplit(url)
     return (parts.scheme == 'https' and not parts.username and not parts.password
@@ -76,7 +80,7 @@ def snapshot():
         if row['catalog'] not in KINDS or row['id'] in seen or not row['gallery_urls']:
             raise ValueError('Invalid diecast identity')
         seen.add(row['id'])
-        if not all(valid_url(url) for url in row['gallery_urls']):
+        if not all(valid_url(url) for url in [cover_url(row), *row['gallery_urls']]):
             raise ValueError('Untrusted diecast image')
     return value
 
@@ -107,7 +111,7 @@ class DiecastCache:
 
     def register(self, row):
         with self.lock:
-            for url in row['gallery_urls']:
+            for url in [cover_url(row), *row['gallery_urls']]:
                 if not valid_url(url):
                     raise ValueError('Untrusted diecast image')
                 for resource in [url, thumbnail(url)]:
@@ -184,7 +188,7 @@ class DiecastCache:
             if self.stop.is_set():
                 return
             try:
-                self.image(image_key(thumbnail(row['gallery_urls'][0])))
+                self.image(image_key(cover_url(row)))
             except (httpx.HTTPError, OSError, ValueError) as error:
                 audit('diecast_cover_failed', identity=row['id'], error=type(error).__name__)
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -223,8 +227,8 @@ def cache_for(request):
 
 
 def public(row, detail=False):
-    result = {k: v for k, v in row.items() if k not in {'source_url', 'gallery_urls', 'description'}}
-    result['image_url'] = '/api/diecast/images/' + image_key(thumbnail(row['gallery_urls'][0]))
+    result = {k: v for k, v in row.items() if k not in {'source_url', 'cover_url', 'gallery_urls', 'description'}}
+    result['image_url'] = '/api/diecast/images/' + image_key(cover_url(row))
     if detail:
         result['gallery'] = ['/api/diecast/images/' + image_key(url) for url in row['gallery_urls']]
         result['description'] = row.get('description', '')

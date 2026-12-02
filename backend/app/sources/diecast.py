@@ -47,6 +47,7 @@ def mini_listing(html):
                      'release_year': None, 'release_date': None, 'price': None, 'currency': None,
                      'status': '预订' if 'Pre-Order' in box.get_text() else '已发布',
                      'source_url': urljoin(MINI, 'index.php?action=product-detail&id=' + key),
+                     'cover_url': urljoin(MINI, image['src']),
                      'gallery_urls': [urljoin(MINI, image['src'])], 'detail_collected': False})
     pages = [int(parse_qs(urlsplit(a['href']).query).get('p', ['0'])[0])
              for a in soup.select('a.cdp_i[href]')]
