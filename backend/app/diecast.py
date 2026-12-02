@@ -16,7 +16,7 @@ import httpx
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import Response
 
-from .audit import audit
+from .audit import audit, configure_audit
 from .config import ROOT
 from .reference_images import image_type
 from .repository import CatalogError
@@ -197,6 +197,7 @@ class DiecastCache:
 
 def start(app):
     cache = DiecastCache(app.state.settings)
+    configure_audit(cache.directory.parent.parent / 'logs', channels={'collection'})
     app.state.diecast = cache
     cache.thread = threading.Thread(target=cache.warm, name='diecast-cache', daemon=True)
     cache.thread.start()
