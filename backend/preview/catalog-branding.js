@@ -1,6 +1,6 @@
-const names={tomica:'多美卡图鉴',pokemon:'宝可梦图鉴',gunpla:'高达模型',minigt:'MINI GT 图鉴',bburago:'比美高图鉴',hotwheels:'风火轮图鉴'};
-const diecastKinds=['minigt','bburago','hotwheels'];
-const iconURL=kind=>new URL(`icons/${kind}.${['minigt','bburago'].includes(kind)?'svg':'png'}`,import.meta.url).href;
+const names={tomica:'多美卡图鉴',pokemon:'宝可梦图鉴',gunpla:'高达模型',minigt:'MINI GT 图鉴',bburago:'比美高图鉴',hotwheels:'风火轮图鉴',autoart:'AUTOart 奥拓'};
+const diecastKinds=['minigt','bburago','hotwheels','autoart'];
+const iconURL=kind=>new URL(kind==='autoart'?'icons/autoart-favicon.png':`icons/${kind}.${['minigt','bburago'].includes(kind)?'svg':'png'}`,import.meta.url).href;
 const style=document.createElement('style');
 style.textContent='.nav-item .catalog-nav-icon{display:grid;place-items:center;width:26px;height:26px;flex:0 0 26px}.catalog-logo{display:block;width:26px;height:26px;object-fit:contain;border-radius:5px;background:white}.brand-icon .catalog-logo{width:32px;height:32px;border-radius:7px}.sidebar{overflow-y:auto}.diecast-page .side-note{position:static;margin-top:30px}';
 document.head.append(style);
@@ -32,7 +32,7 @@ function updateBrand(){
   setIcon(document.querySelector('.brand-icon'),kind);
   let favicon=document.head.querySelector('link[rel="icon"]');
   if(!favicon){favicon=document.createElement('link');favicon.rel='icon';document.head.append(favicon);}
-  favicon.type=['minigt','bburago'].includes(kind)?'image/svg+xml':'image/png';favicon.href=iconURL(kind);
+  favicon.type=['minigt','bburago'].includes(kind)?'image/svg+xml':'image/png';favicon.href=kind==='autoart'?new URL('icons/autoart-favicon.png',import.meta.url).href:iconURL(kind);
   document.title=names[kind]+' · 小小藏家';
 }
 updateBrand();

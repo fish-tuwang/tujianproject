@@ -1,10 +1,11 @@
-# MINI GT、比美高、风火轮图鉴
+# MINI GT、比美高、风火轮及 AUTOart 图鉴
 
 ## 入口与数据
 
 - `/preview/diecast.html?catalog=minigt`
 - `/preview/diecast.html?catalog=bburago`
 - `/preview/diecast.html?catalog=hotwheels`
+- `/preview/diecast.html?catalog=autoart`
 
 沿用原站登录和单会话限制。普通图鉴账号可以浏览，不增加机器人控制面板权限。数据快照位于 `backend/data/diecast-catalog.json`，不变更现有数据库结构。
 
@@ -35,3 +36,15 @@ python scripts/collect_diecast.py --cache artifacts/diecast-crawl-YYYYMMDD
 ## 官网标识
 
 新增图鉴导航与 favicon 使用官网公开标识原文件：MINI GT 的 `img/logo_3.svg`，Bburago 的 Shopify `Logo_1.svg`，Mattel 的 `Logo-HW_2x` PNG。白色标识使用深色底，不重绘为其他商标。
+
+## AUTOart 独立目录
+
+2026-12-02 从 AUTOart 欧洲官网公开 WooCommerce Store API 采集全部10页960个商品，按官方 modelcars 分类收录879款汽车，排除81个配件和周边；756款有图库，共13,617张原图引用。另123款预告车没有官方照片，保留名称、编号及状态，图片留空，不使用厂家占位图或其他车型照片。包括传统合金、Composite 和各比例车款，不按材质排除。官网未明确提供材质、价格或发售日期时留空，不把零价占位值当作免费商品，也不推测上传年月为发售日期。
+
+数据独立保存在 `backend/data/autoart-catalog.json`，不覆盖前三个品牌快照。刷新命令：
+
+```sh
+python scripts/collect_autoart.py --cache artifacts/autoart-crawl-YYYYMMDD
+```
+
+页面沿用现有登录和缓存。新增图片仅允许 `https://autoartmodels.de/wp-content/uploads/`；列表用官网缩略封面，详情用结构化图库原图。导航标识和 favicon 均使用官网公开的 `favicon.png`，保留官方图形。数据覆盖欧洲官网当前可访问目录，并不代表 AUTOart 历年所有车型。

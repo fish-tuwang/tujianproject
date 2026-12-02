@@ -1,6 +1,6 @@
 import './catalog-branding.js';
 
-const kinds={minigt:{name:'MINI GT',description:'在 1:64 的世界里，发现精细比例与丰富涂装。'},bburago:{name:'比美高 Bburago',description:'从经典公路车到赛道传奇，探索不同比例的合金收藏。'},hotwheels:{name:'风火轮 Hot Wheels',description:'让热爱疾驰，探索收藏系列与特别涂装。'}};
+const kinds={autoart:{name:'AUTOart 奥拓',description:'从经典到现代，探索各比例汽车模型与精细工艺。'},minigt:{name:'MINI GT',description:'在 1:64 的世界里，发现精细比例与丰富涂装。'},bburago:{name:'比美高 Bburago',description:'从经典公路车到赛道传奇，探索不同比例的合金收藏。'},hotwheels:{name:'风火轮 Hot Wheels',description:'让热爱疾驰，探索收藏系列与特别涂装。'}};
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let kind,sequence=0,detailSequence=0,timer,controller,totalPages=1,returnY=0;
@@ -20,10 +20,10 @@ async function request(path,query={},signal){
   if(response.status===401){window.CatalogAuth?.expire();throw new Error('请重新登录');}
   const data=await response.json();if(!response.ok)throw new Error(data.message||'加载失败，请重试');return data;
 }
-function photo(url,name,lazy=true){return `<img src="${esc(url)}" alt="${esc(name)}" loading="${lazy?'lazy':'eager'}" decoding="async">`;}
+function photo(url,name,lazy=true){if(!url)return '<span class="dc-photo-empty">暂无官方图片</span>';return `<img src="${esc(url)}" alt="${esc(name)}" loading="${lazy?'lazy':'eager'}" decoding="async">`;}
 function images(root){root.querySelectorAll('img').forEach(img=>{img.onerror=()=>{img.parentElement.classList.add('failed');img.alt='原图暂不可用';};});}
 function setTheme(){
-  document.body.dataset.catalog=kind;const info=kinds[kind];$('catalog-title').textContent=info.name+' 图鉴';$('brand-label').textContent=info.name;$('hero-mark').textContent=info.name;$('catalog-description').textContent=info.description;
+  document.body.dataset.catalog=kind;const info=kinds[kind];$('catalog-title').textContent=info.name+' 图鉴';$('brand-label').textContent=info.name;$('hero-mark').textContent=kind==='autoart'?'AUTOart':info.name;$('catalog-description').textContent=info.description;
 }
 function filterParams(){return Object.fromEntries([...fields,'page','page_size'].filter(key=>params.get(key)).map(key=>[key,params.get(key)]));}
 async function load(){
@@ -53,7 +53,7 @@ async function showDetail(identity){
   try{
     const row=await request(kind+'/'+encodeURIComponent(identity));if(ticket!==detailSequence)return;
     const price=row.price?`${row.currency} ${row.price}`:null;
-    $('detail-content').innerHTML=`<div class="dc-detail-layout"><button class="dc-detail-hero" data-photo="${esc(row.gallery[0])}" aria-label="放大 ${esc(row.name)}">${photo(row.gallery[0],row.name,false)}</button><div class="dc-detail-heading"><span class="dc-kicker">${esc(row.sku||kinds[kind].name)}</span><h2>${esc(row.name)}</h2><dl class="dc-facts">${fact('汽车品牌',row.brand)}${fact('比例',row.scale)}${fact('产品系列',row.series)}${fact('产品类型',row.edition)}${fact('发售日期',row.release_date||row.release_year)}${fact('官方标价',price)}${fact('商品编号',row.sku)}${fact('商品状态',row.status)}</dl></div></div><div class="dc-gallery">${row.gallery.map((url,i)=>`<button data-photo="${esc(url)}" aria-label="放大第 ${i+1} 张图片">${photo(url,row.name+' · '+(i+1),i>2)}</button>`).join('')}</div>${row.description?`<p class="dc-detail-copy">${esc(row.description)}</p>`:''}`;
+    $('detail-content').innerHTML=`<div class="dc-detail-layout">${row.gallery.length?`<button class="dc-detail-hero" data-photo="${esc(row.gallery[0])}" aria-label="放大 ${esc(row.name)}">${photo(row.gallery[0],row.name,false)}</button>`:'<div class="dc-detail-hero dc-no-art">暂无官方图片</div>'}<div class="dc-detail-heading"><span class="dc-kicker">${esc(row.sku||kinds[kind].name)}</span><h2>${esc(row.name)}</h2><dl class="dc-facts">${fact('汽车品牌',row.brand)}${fact('比例',row.scale)}${fact('产品系列',row.series)}${kind==='autoart'?fact('材质',row.material):''}${fact('产品类型',row.edition)}${fact('发售日期',row.release_date||row.release_year)}${fact('官方标价',price)}${fact('商品编号',row.sku)}${fact('商品状态',row.status)}</dl></div></div><div class="dc-gallery">${row.gallery.map((url,i)=>`<button data-photo="${esc(url)}" aria-label="放大第 ${i+1} 张图片">${photo(url,row.name+' · '+(i+1),i>2)}</button>`).join('')}</div>${row.description?`<p class="dc-detail-copy">${esc(row.description)}</p>`:''}`;
     images($('detail-content'));$('detail-content').querySelectorAll('[data-photo]').forEach(button=>button.onclick=()=>zoom(button.dataset.photo,row.name));
   }catch(error){if(ticket===detailSequence)$('detail-content').innerHTML=`<p class="dc-loading">${esc(error.message)}</p>`;}
 }

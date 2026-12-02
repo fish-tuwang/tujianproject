@@ -1,4 +1,6 @@
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
+import threading
 
 from fastapi.testclient import TestClient
 import pytest
@@ -63,6 +65,39 @@ def test_mini_listing_cover_is_independent_from_full_detail_gallery():
     assert diecast.public(row)['image_url'].endswith(diecast.image_key(row['cover_url']))
     assert diecast.public(row, detail=True)['gallery'][0].endswith(diecast.image_key(row['gallery_urls'][0]))
     assert 'cover_url' not in diecast.public(row)
+
+
+def test_autoart_without_official_photo_is_searchable_without_bogus_image(client):
+    store = client.app.state.diecast
+    row = deepcopy(next(iter(store.rows.values())))
+    row.update(id='autoart-79216', catalog='autoart', sku='79216', name='Lamborghini SC18',
+               brand='Lamborghini', material=None, gallery_urls=[], cover_url=None)
+    store.rows[row['id']] = row
+    data = client.get('/api/diecast/autoart?q=79216').json()
+    assert data['total'] == 1 and data['items'][0]['image_url'] is None
+    detail = client.get('/api/diecast/autoart/autoart-79216').json()
+    assert detail['gallery'] == [] and detail['material'] is None
+    assert client.get('/api/diecast/minigt/autoart-79216').status_code == 404
+
+
+def test_large_gallery_waits_without_exhausting_page_and_list_threads(client, monkeypatch):
+    entered, release = threading.Event(), threading.Event()
+    def slow_image(digest):
+        entered.set()
+        release.wait(5)
+        return b'\xff\xd8\xff\xe0original'
+    monkeypatch.setattr(client.app.state.diecast, 'image', slow_image)
+    with ThreadPoolExecutor(max_workers=44) as pool:
+        pending = [pool.submit(client.get, '/api/diecast/images/' + 'a' * 64) for _ in range(41)]
+        try:
+            assert entered.wait(2)
+            listing = pool.submit(client.get, '/api/diecast/minigt')
+            assert listing.result(timeout=2).status_code == 200
+            page = pool.submit(client.get, '/preview/diecast.html')
+            assert page.result(timeout=2).status_code == 200
+        finally:
+            release.set()
+        assert all(f.result(timeout=5).status_code == 200 for f in pending)
 
 
 def test_private_new_pages_and_images_require_login(tmp_path):

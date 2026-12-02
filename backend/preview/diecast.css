@@ -8,3 +8,5 @@
 
 /* Match the original catalog close icons and keep their position stable. */
 .dc-detail{scrollbar-gutter:stable}.dc-dialog-bar button,.dc-image header button{padding:0;width:32px;height:32px;flex:0 0 32px;line-height:1}.dc-dialog-bar button svg,.dc-image header button svg{display:block;width:20px;height:20px;pointer-events:none}
+
+.diecast-page[data-catalog="autoart"]{--dc:#354d68;--dc-end:#8ba7c2;--dc-soft:#edf3f9}.dc-photo-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:#8c9bb0}.dc-no-art{min-height:240px;display:grid;place-items:center;color:#8c9bb0;font-size:13px}

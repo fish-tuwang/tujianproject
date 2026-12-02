@@ -1,4 +1,4 @@
-"""Three manufacturer snapshots with private, persistent original-image caching."""
+"""Manufacturer snapshots with private, persistent original-image caching."""
 from copy import deepcopy
 from contextlib import asynccontextmanager
 from concurrent.futures import ThreadPoolExecutor
@@ -10,6 +10,7 @@ import re
 import threading
 import time
 import unicodedata
+import anyio
 from itertools import zip_longest
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -34,8 +35,9 @@ async def lifespan(app):
 
 
 router = APIRouter(prefix='/diecast', lifespan=lifespan)
-KINDS = {'minigt': 'MINI GT', 'bburago': '比美高', 'hotwheels': '风火轮'}
+KINDS = {'minigt': 'MINI GT', 'bburago': '比美高', 'hotwheels': '风火轮', 'autoart': 'AUTOart 奥拓'}
 SNAPSHOT = ROOT / 'backend/data/diecast-catalog.json'
+AUTOART_SNAPSHOT = ROOT / 'backend/data/autoart-catalog.json'
 MAX_BYTES = 20 * 1024 * 1024
 
 
@@ -57,7 +59,8 @@ def thumbnail(url):
 
 
 def cover_url(row):
-    return thumbnail(row.get('cover_url') or row['gallery_urls'][0])
+    url = row.get('cover_url') or next(iter(row['gallery_urls']), None)
+    return thumbnail(url) if url else None
 
 
 def valid_url(url):
@@ -65,6 +68,7 @@ def valid_url(url):
     return (parts.scheme == 'https' and not parts.username and not parts.password
             and parts.port in (None, 443) and not parts.fragment
             and ((parts.netloc == 'minigt.tsm-models.com' and parts.path.startswith('/upload/'))
+                 or (parts.netloc == 'autoartmodels.de' and parts.path.startswith('/wp-content/uploads/'))
                  or (parts.netloc == 'cdn.shopify.com' and parts.path.startswith('/s/files/'))))
 
 
@@ -75,12 +79,18 @@ def snapshot():
     value = json.loads(SNAPSHOT.read_text(encoding='utf-8'))
     if value.get('schema_version') != 1:
         raise ValueError('Unsupported diecast snapshot')
+    if AUTOART_SNAPSHOT.exists():
+        extra = json.loads(AUTOART_SNAPSHOT.read_text(encoding='utf-8'))
+        if extra.get('schema_version') != 1 or any(r.get('catalog') != 'autoart' for r in extra['items']):
+            raise ValueError('Unsupported AUTOart snapshot')
+        value['items'].extend(extra['items'])
+        value['coverage'].update(extra['coverage'])
     seen = set()
     for row in value['items']:
-        if row['catalog'] not in KINDS or row['id'] in seen or not row['gallery_urls']:
+        if row['catalog'] not in KINDS or row['id'] in seen or (not row['gallery_urls'] and row['catalog'] != 'autoart'):
             raise ValueError('Invalid diecast identity')
         seen.add(row['id'])
-        if not all(valid_url(url) for url in [cover_url(row), *row['gallery_urls']]):
+        if not all(valid_url(url) for url in [cover_url(row), *row['gallery_urls']] if url):
             raise ValueError('Untrusted diecast image')
     return value
 
@@ -112,6 +122,8 @@ class DiecastCache:
     def register(self, row):
         with self.lock:
             for url in [cover_url(row), *row['gallery_urls']]:
+                if not url:
+                    continue
                 if not valid_url(url):
                     raise ValueError('Untrusted diecast image')
                 for resource in [url, thumbnail(url)]:
@@ -122,7 +134,7 @@ class DiecastCache:
         with self.network:
             host = urlsplit(url).hostname
             with self.pacing:
-                interval = 2 if host == 'minigt.tsm-models.com' else .5
+                interval = 2 if host in {'minigt.tsm-models.com', 'autoartmodels.de'} else .5
                 delay = max(0, interval - (time.monotonic() - self.last.get(host, 0)))
                 if self.stop.wait(delay):
                     raise OSError('Service stopping')
@@ -188,7 +200,8 @@ class DiecastCache:
             if self.stop.is_set():
                 return
             try:
-                self.image(image_key(cover_url(row)))
+                if cover_url(row):
+                    self.image(image_key(cover_url(row)))
             except (httpx.HTTPError, OSError, ValueError) as error:
                 audit('diecast_cover_failed', identity=row['id'], error=type(error).__name__)
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -228,7 +241,7 @@ def cache_for(request):
 
 def public(row, detail=False):
     result = {k: v for k, v in row.items() if k not in {'source_url', 'cover_url', 'gallery_urls', 'description'}}
-    result['image_url'] = '/api/diecast/images/' + image_key(cover_url(row))
+    result['image_url'] = '/api/diecast/images/' + image_key(cover_url(row)) if cover_url(row) else None
     if detail:
         result['gallery'] = ['/api/diecast/images/' + image_key(url) for url in row['gallery_urls']]
         result['description'] = row.get('description', '')
@@ -236,17 +249,19 @@ def public(row, detail=False):
 
 
 @router.get('/images/{digest}')
-def image(digest: str, request: Request):
+async def image(digest: str, request: Request):
     if not re.fullmatch(r'[a-f0-9]{64}', digest):
         raise CatalogError('NOT_FOUND', '图片未收录', 404)
     cache = request.app.state.cache
     key = 'diecast-image:' + digest
-    body = cache.get(key)
-    try:
+    def load():
+        body = cache.get(key)
         if body is None:
             body = cache_for(request).image(digest)
             cache.set(key, body, ttl=86400)
-        mime = image_type(body)
+        return body, image_type(body)
+    try:
+        body, mime = await anyio.to_thread.run_sync(load, limiter=request.app.state.image_limiter)
     except (httpx.HTTPError, OSError, ValueError):
         raise CatalogError('SOURCE_IMAGE_UNAVAILABLE', '原图暂不可用，请稍后重试', 502)
     etag = '"' + hashlib.sha256(body).hexdigest() + '"'
