@@ -20,11 +20,7 @@ def create_app(settings):
     async def lifespan(app):
         from .tomica_mall_backfill import start
         backfill = start(app)
-        from .diecast import start as start_diecast
-        diecast = start_diecast(app)
         yield
-        diecast.stop.set()
-        diecast.thread.join(timeout=5)
         if backfill is not None:
             backfill.stop.set()
             backfill.thread.join(timeout=5)
@@ -47,8 +43,6 @@ def create_app(settings):
     app.include_router(news_router)
     app.include_router(gunpla_router)
     app.include_router(gunpla_images_router)
-    from .diecast import router as diecast_router
-    app.include_router(diecast_router)
     app.include_router(admin_router)
     from .qq_panel import router as qq_panel_router
     app.include_router(qq_panel_router)

@@ -11,7 +11,7 @@
 - [x] `python -m pytest backend/tests/test_diecast_sources.py -q`：解析、排除规则、原图映射与日期语义正确。
 
 ### Task 2: 读取及缓存
-**涉及文件:** backend/app/diecast.py、backend/app/main.py
+**涉及文件:** backend/app/diecast.py、backend/app/api.py
 **执行步骤:**
 - [x] 添加独立读取 API、筛选分页及受限图片缓存，启动后台预热。
 **检查步骤:**

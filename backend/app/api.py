@@ -13,9 +13,11 @@ from .schemas import PokemonQuery, TomicaQuery
 from .tomica_mall_media import image_urls, serve_image
 from .tomica_extra_packaging import enrich as enrich_packaging
 from .tomica_order import newest_tomica
+from .diecast import router as diecast_router
 
 router = APIRouter(prefix='/api')
 router.add_api_route('/tomica-mall-images/{digest}', serve_image, methods=['GET'])
+router.include_router(diecast_router)
 
 
 def get_session(request: Request):

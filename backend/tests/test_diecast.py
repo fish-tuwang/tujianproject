@@ -64,7 +64,7 @@ def test_private_new_pages_and_images_require_login(tmp_path):
     with TestClient(app) as value:
         assert value.get('/api/diecast/minigt').status_code == 401
         assert value.get('/api/diecast/images/' + 'a' * 64).status_code == 401
-        assert value.get('/preview/diecast.html', follow_redirects=False).status_code == 303
+        assert value.get('/preview/diecast.html', headers={'Sec-Fetch-Dest': 'document'}, follow_redirects=False).status_code == 303
 
 
 def test_clear_photos_match_only_reviewed_model_and_variant(tmp_path):

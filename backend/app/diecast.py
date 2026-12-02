@@ -1,5 +1,6 @@
 """Three manufacturer snapshots with private, persistent original-image caching."""
 from copy import deepcopy
+from contextlib import asynccontextmanager
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 import hashlib
@@ -22,7 +23,17 @@ from .reference_images import image_type
 from .repository import CatalogError
 from .sources.diecast import mini_detail
 
-router = APIRouter(prefix='/api/diecast')
+@asynccontextmanager
+async def lifespan(app):
+    job = start(app)
+    try:
+        yield
+    finally:
+        job.stop.set()
+        job.thread.join(timeout=5)
+
+
+router = APIRouter(prefix='/diecast', lifespan=lifespan)
 KINDS = {'minigt': 'MINI GT', 'bburago': '比美高', 'hotwheels': '风火轮'}
 SNAPSHOT = ROOT / 'backend/data/diecast-catalog.json'
 MAX_BYTES = 20 * 1024 * 1024
