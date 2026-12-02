@@ -124,6 +124,7 @@ class CatalogRepository:
         filters = query.model_dump(exclude={'cursor', 'limit', 'page'})
         if source == 'tomica':
             filters['sort_version'] = 'newest-v1'
+            sort = lambda r: (r['release_year'] is None, -(r['release_year'] or 0), r['id'])
         if source == 'pokemon':
             if not filters.get('region'):
                 filters.pop('region', None)  # Preserve pre-region cursor signatures.
@@ -167,7 +168,7 @@ class CatalogRepository:
             rows = [r for r in rows if (r['release_year'] is None if query.year == 'unknown' else r['release_year'] == query.year)]
         if query.q:
             rows = [r for r in rows if matches_car(r, query.q)]
-        return self._page(rows, query, 'tomica', lambda r: (r['release_year'] is None, -(r['release_year'] or 0), r['id']))
+        return self._page(rows, query, 'tomica', lambda r: (r['release_year'] or 99999, r['id']))
 
     def list_pokemon(self, query: PokemonQuery):
         rows = self.catalog_rows('pokemon')
