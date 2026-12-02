@@ -50,14 +50,14 @@ import('./catalog-branding.js');
     $('gunpla-page-numbers').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(Number(b.dataset.page)));
     $('gunpla-page-count').textContent=`${state.query.page} / ${state.total_pages} 页`;
   }
-  async function load(){
+  async function load(prefetched){
     const current=++sequence;controller?.abort();controller=new AbortController();state.loading=true;
     $('gunpla-cards').setAttribute('aria-busy','true');$('gunpla-feedback').textContent='正在翻阅模型档案…';
     try{
-      const result=await request('',state.query,controller.signal);if(current!==sequence)return;
+      const result=prefetched||await request('',state.query,controller.signal);if(current!==sequence)return;
       state.items=result.items;state.total=result.total;state.total_pages=result.total_pages;state.query.page=result.page;state.loading=false;
       renderCards();$('gunpla-feedback').textContent=state.total?'':'暂时没有符合条件的模型，试试其他规格或作品。';remember();
-    }catch(error){if(current===sequence&&error.name!=='AbortError'){$('gunpla-feedback').textContent=error.message;const b=document.createElement('button');b.textContent='重试';b.onclick=load;$('gunpla-feedback').append(' ',b);}}
+    }catch(error){if(current===sequence&&error.name!=='AbortError'){$('gunpla-feedback').textContent=error.message;const b=document.createElement('button');b.textContent='重试';b.onclick=()=>load();$('gunpla-feedback').append(' ',b);}}
     finally{if(current===sequence){state.loading=false;$('gunpla-cards').setAttribute('aria-busy','false');}}
   }
   function setFilters(patch){
@@ -116,7 +116,8 @@ import('./catalog-branding.js');
     try{
       await window.CatalogAuth?.ready;if(window.CatalogAuth?.expired)return;
       const snapshot=saved();if(snapshot)state.query=snapshot.query;
-      [metadata,home]=await Promise.all([request('/filters'),request('/home')]);renderFilters();renderHome();await load();
+      const [filters,homepage,initial]=await Promise.all([request('/filters'),request('/home'),request('',state.query)]);
+      metadata=filters;home=homepage;renderFilters();renderHome();await load(initial);
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       returnY=snapshot?.scrollY||0;scrollTo({top:returnY,behavior:'instant'});remember(returnY);await route();state.ready=true;
       $('connection').textContent='图鉴服务已连接';

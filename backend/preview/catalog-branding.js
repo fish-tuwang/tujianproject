@@ -37,3 +37,18 @@ function updateBrand(){
 }
 updateBrand();
 new MutationObserver(updateBrand).observe(document.body,{attributes:true,attributeFilter:['data-catalog']});
+
+// Warm only UI resources on navigation intent; never prefetch private catalogue data.
+const warmed=new Set();
+function warmNavigation(event){
+  const link=event.target.closest('.nav-item[href]');if(!link)return;
+  const url=new URL(link.href,location.href);if(url.origin!==location.origin)return;
+  const page=url.pathname.split('/').pop();
+  const resources=page==='diecast.html'?['diecast.css','diecast.js']:page==='gunpla.html'?['gunpla.css?v=0.11.5','gunpla.js?v=0.11.4']:['app.js?v=20261118-year-index','pokemon-details.js?v=0.7.1'];
+  for(const path of resources){
+    const href=new URL(path,import.meta.url).href;if(warmed.has(href))continue;warmed.add(href);
+    fetch(href,{credentials:'same-origin',priority:'low'}).catch(()=>{});
+  }
+}
+nav?.addEventListener('pointerover',warmNavigation);
+nav?.addEventListener('focusin',warmNavigation);

@@ -238,3 +238,29 @@ def test_short_password_account_has_catalog_access_but_no_robot_panel(auth_clien
 def test_password_still_rejects_empty_and_oversized_values(password):
     with pytest.raises(AuthError, match='1–128'):
         hash_password(password)
+
+
+def test_navigation_assets_cache_but_private_data_and_revocation_still_validate(auth_client):
+    from fastapi.responses import Response
+    from fastapi import Request
+    def protected_picture(request: Request):
+        headers = {'ETag': '"test-picture"', 'Cache-Control': 'public, max-age=86400'}
+        return Response(b'picture' if not request.headers.get('if-none-match') else None,
+                        status_code=304 if request.headers.get('if-none-match') else 200,
+                        media_type='image/png', headers=headers)
+    auth_client.app.add_api_route('/api/test-cache-image', protected_picture, methods=['GET'])
+    assert signin(auth_client).status_code == 200
+    script = auth_client.get('/preview/catalog-branding.js')
+    assert script.headers['cache-control'] == 'private, max-age=300'
+    unchanged = auth_client.get('/preview/catalog-branding.js', headers={'If-None-Match': script.headers['etag']})
+    assert unchanged.status_code == 304 and unchanged.headers['cache-control'] == 'private, max-age=300'
+    for path in ['/api/auth/me', '/preview/diecast.html']:
+        assert 'no-store' in auth_client.get(path).headers['cache-control']
+    for headers in [{}, {'If-None-Match': '"test-picture"'}]:
+        response = auth_client.get('/api/test-cache-image', headers=headers)
+        assert response.status_code == (304 if headers else 200)
+        assert response.headers['cache-control'] == 'private, no-store'
+    assert auth_client.post('/api/auth/logout', json={}, headers=CLIENT).status_code == 200
+    for path in ['/preview/catalog-branding.js', '/api/test-cache-image']:
+        response = auth_client.get(path, headers={'If-None-Match': '"test-picture"'})
+        assert response.status_code == 401 and 'no-store' in response.headers['cache-control']

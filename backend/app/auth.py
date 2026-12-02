@@ -179,6 +179,11 @@ def install_auth(app, settings):
             if profile['must_change_password'] and path not in ACCOUNT_PATHS:
                 return denial(request, must_change=True)
         response = await call_next(request)
-        response.headers['Cache-Control'] = 'private, no-store'
+        # Cache only non-personal UI assets. Documents and API data stay no-store.
+        ui_asset = path.startswith('/preview/') and (path.endswith(('.css', '.js')) or path.startswith('/preview/icons/'))
+        if request.method in {'GET', 'HEAD'} and response.status_code in {200, 304} and ui_asset:
+            response.headers['Cache-Control'] = 'private, max-age=300'
+        else:
+            response.headers['Cache-Control'] = 'private, no-store'
         response.headers['X-Content-Type-Options'] = 'nosniff'
         return response

@@ -3,7 +3,7 @@ import './catalog-branding.js';
 const kinds={autoart:{name:'AUTOart 奥拓',description:'从经典到现代，探索各比例汽车模型与精细工艺。'},minigt:{name:'MINI GT',description:'在 1:64 的世界里，发现精细比例与丰富涂装。'},bburago:{name:'比美高 Bburago',description:'从经典公路车到赛道传奇，探索不同比例的合金收藏。'},hotwheels:{name:'风火轮 Hot Wheels',description:'让热爱疾驰，探索收藏系列与特别涂装。'}};
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let kind,sequence=0,detailSequence=0,timer,controller,totalPages=1,returnY=0;
+let kind,initialization=0,sequence=0,detailSequence=0,timer,controller,totalPages=1,returnY=0;
 const fields=['q','brand','scale','series','edition','year'];
 let params;
 function readRoute(){
@@ -58,16 +58,16 @@ async function showDetail(identity){
   }catch(error){if(ticket===detailSequence)$('detail-content').innerHTML=`<p class="dc-loading">${esc(error.message)}</p>`;}
 }
 async function initialize(){
-  readRoute();setTheme();$('page-size').value=params.get('page_size');$('q').value=params.get('q')||'';
+  const current=++initialization;readRoute();setTheme();const listing=load();$('page-size').value=params.get('page_size');$('q').value=params.get('q')||'';
   try{
-    const data=await request(kind+'/filters');
+    const data=await request(kind+'/filters');if(current!==initialization)return;
     for(const key of ['brand','scale','series','edition']){
       const select=$(key);select.innerHTML=select.options[0].outerHTML+(data[key]||[]).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');select.value=params.get(key)||'';
     }
     $('year-index').innerHTML=[['','全部年份'],...data.years.map(y=>[String(y),y+' 年']),...((data.unknown_year!==false||params.get('year')==='unknown')?[['unknown','未标注年份']]:[])].map(([value,label])=>`<button type="button" data-year="${value}" class="${(params.get('year')||'')===value?'active':''}">${label}</button>`).join('');
     $('coverage').textContent=(data.coverage.scope||'')+(['hotwheels','bburago','autoart'].includes(kind)?' · 按官网上架年份浏览':'');
-  }catch(error){$('coverage').textContent=error.message;}
-  await load();
+  }catch(error){if(current===initialization)$('coverage').textContent=error.message;}
+  await listing;if(current!==initialization)return;
   const id=new URLSearchParams(location.hash.slice(1)).get('model');if(id)showDetail(id);
 }
 $('filters').onsubmit=event=>{event.preventDefault();clearTimeout(timer);browse('q',$('q').value.trim());};
@@ -83,5 +83,15 @@ $('close-dc-detail').onclick=closeDetail;$('close-dc-image').onclick=closeImage;
 $('dc-detail').addEventListener('cancel',event=>{event.preventDefault();closeDetail();});$('dc-image').addEventListener('cancel',event=>{event.preventDefault();closeImage();});
 for(const [id,close] of [['dc-detail',closeDetail],['dc-image',closeImage]])$(id).addEventListener('click',event=>{const r=$(id).getBoundingClientRect();if(event.target===$(id)&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();});
 $('full-image').onclick=()=>{$('full-image').classList.toggle('expanded');};
-window.addEventListener('popstate',()=>{if($('dc-detail').open)closeDetail();initialize();});
+function navigate(){
+  closeImage();detailSequence++;if($('dc-detail').open)$('dc-detail').close();
+  $('cards').replaceChildren();$('year-index').replaceChildren();$('coverage').textContent='';initialize();
+}
+document.querySelector('.sidebar nav').addEventListener('click',event=>{
+  const link=event.target.closest('a[data-diecast]');
+  if(!link||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();if(link.dataset.diecast===kind)return;
+  history.pushState(null,'',link.href);scrollTo({top:0,behavior:'instant'});navigate();
+});
+window.addEventListener('popstate',navigate);
 await window.CatalogAuth?.ready;initialize();
