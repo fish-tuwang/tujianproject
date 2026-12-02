@@ -2,7 +2,7 @@ const names={tomica:'多美卡图鉴',pokemon:'宝可梦图鉴',gunpla:'高达�
 const diecastKinds=['minigt','bburago','hotwheels','autoart'];
 const iconURL=kind=>new URL(kind==='autoart'?'icons/autoart-favicon.png':`icons/${kind}.${['minigt','bburago'].includes(kind)?'svg':'png'}`,import.meta.url).href;
 const style=document.createElement('style');
-style.textContent='.nav-item .catalog-nav-icon{display:grid;place-items:center;width:26px;height:26px;flex:0 0 26px}.catalog-logo{display:block;width:26px;height:26px;object-fit:contain;border-radius:5px;background:white}.brand-icon .catalog-logo{width:32px;height:32px;border-radius:7px}.sidebar{overflow-y:auto}.diecast-page .side-note{position:static;margin-top:30px}';
+style.textContent='.nav-item .catalog-nav-icon{display:grid;place-items:center;width:26px;height:26px;flex:0 0 26px}.catalog-logo{display:block;width:26px;height:26px;object-fit:contain;border-radius:5px;background:white}.brand-icon .catalog-logo{width:32px;height:32px;border-radius:7px}.nav-item .catalog-logo[data-catalog-icon=tomica],.nav-item .catalog-logo[data-catalog-icon=pokemon],.nav-item .catalog-logo[data-catalog-icon=gunpla]{background:transparent;object-fit:cover;border-radius:0}.nav-item .catalog-logo[data-catalog-icon=gunpla]{clip-path:inset(1px)}.sidebar{overflow-y:auto}.diecast-page .side-note{position:static;margin-top:30px}';
 document.head.append(style);
 const nav=document.querySelector('.sidebar nav');
 for(const kind of diecastKinds){
@@ -14,7 +14,7 @@ for(const kind of diecastKinds){
 function setIcon(host,kind){
   if(!host)return;
   host.classList.remove('ball-icon');
-  const img=document.createElement('img');img.className='catalog-logo';img.src=iconURL(kind);img.alt=names[kind];
+  const img=document.createElement('img');img.className='catalog-logo';img.dataset.catalogIcon=kind;img.src=iconURL(kind);img.alt=names[kind];
   if(['bburago','hotwheels'].includes(kind))img.style.background='#182b43';
   host.replaceChildren(img);
 }
