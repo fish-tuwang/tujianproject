@@ -232,7 +232,7 @@
     drawCanvases(element("building-list"));
     map.update({ buildings: [...state().buildings], selected: ui.building, grid: ui.grid, day: state().day,
       roster: state().roster, recoveries: state().recoveries, now: game.idleStatus().now, wins: state().wins,
-      awayUids: state().expedition?.party ?? [] });
+      awayUids: (state().expedition?.party ?? []).filter(uid => !game.recoveryStatus(uid).recovering) });
     refreshMapHint();
     element("town-stats").innerHTML =
       townMetric("伙伴住宿", `${state().roster.length} / ${overview.beds}`, "bed") +
