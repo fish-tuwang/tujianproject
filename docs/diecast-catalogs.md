@@ -52,3 +52,7 @@ python scripts/collect_autoart.py --cache artifacts/autoart-crawl-YYYYMMDD
 ## 风火轮年份口径
 
 用户确认按官网上架年份浏览。`published_at`、`published_date`、`published_year` 来自 Mattel 商品接口的 `published_at`，与原 `release_year` 分开保留。索引、卡片年份、分页筛选和默认倒序使用官网上架时间；详情明确标为“官网上架日期”。2026年221款、2025年166款、2024年85款、2023年106款、2022年30款、2021年21款。原始发售年份、名称中的真车年份及其他品牌数据不改。
+
+## 其他合金车年份索引
+
+比美高197款使用官方 Shopify published_at：2026年103款、2025年94款。AUTOart 879款使用官方 WordPress 产品发布字段 date/date_gmt，按同一产品 ID 和完整链接核对；2020年的647款是官网建档年份，不代表实车或模型首次发售年。两者索引与详情明确为官网上架年份/日期，保留原发售字段不改。MINI GT 全球官网无公开上架日期，继续保留未标注年份，不用图片上传路径、零售商预售日期或实车年份替代。

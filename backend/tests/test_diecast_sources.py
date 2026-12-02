@@ -49,3 +49,9 @@ def test_mini_uses_exact_id_sku_and_detail_gallery_not_related_products():
     <div class="pro_wrap-d"><img src="upload/real.jpg"></div><div class="related"><img src="wrong.jpg"></div>''')
     assert detail['gallery_urls'] == ['https://minigt.tsm-models.com/upload/real.jpg']
     assert detail['brand'] == 'Nissan'
+
+
+def test_bburago_listing_date_is_preserved_separately():
+    row = shopify_products({'products': [product('1967 Ferrari', published_at='2025-01-02T00:30:00+01:00')]}, 'bburago')[0]
+    assert row['published_year'] == 2025 and row['published_date'] == '2025-01-02'
+    assert row['release_year'] is None

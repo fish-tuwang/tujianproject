@@ -66,3 +66,17 @@ def test_public_slug_and_multiple_identifier_terms_still_bind_to_sku():
     assert valid_url('https://autoartmodels.de/wp-content/uploads/2020/12/79216a.jpg')
     assert not valid_url('https://autoartmodels.de.evil.test/wp-content/uploads/a.jpg')
     assert not valid_url('https://autoartmodels.de/wp-json/secret')
+
+
+def test_publication_metadata_matches_exact_product_and_keeps_release_date_unknown():
+    publication = {'id': 1, 'link': product()['permalink'],
+                   'date': '2026-01-01T00:30:00', 'date_gmt': '2025-12-31T23:30:00'}
+    row = parse_products([product()], [publication])[0]
+    assert row['published_at'] == '2026-01-01T00:30:00+01:00'
+    assert row['published_date'] == '2026-01-01' and row['published_year'] == 2026
+    assert row['release_year'] is row['release_date'] is None
+    publication['link'] += 'wrong'
+    assert 'published_year' not in parse_products([product()], [publication])[0]
+    publication['link'] = product()['permalink']
+    publication['date_gmt'] = 'invalid'
+    assert parse_products([product()], [publication])[0]['published_year'] is None

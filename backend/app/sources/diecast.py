@@ -114,6 +114,6 @@ def shopify_products(document, catalog):
                      'source_url': ('https://www.bburago.com/en-nl/products/' if catalog == 'bburago'
                                     else 'https://creations.mattel.com/products/') + product['handle'],
                      'description': body[:12000], 'gallery_urls': gallery, 'detail_collected': True})
-        if catalog == 'hotwheels':
+        if catalog in {'hotwheels', 'bburago'}:
             rows[-1].update(published_fields(product))
     return rows

@@ -1,18 +1,36 @@
 """AUTOart Europe's public WooCommerce catalogue, including sold-out and announced cars."""
 from decimal import Decimal
+from datetime import datetime, timezone
 import html
 import re
 from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
-from .diecast import brand_name, scale_value
+from .diecast import brand_name, scale_value, published_fields
 
 ORIGIN = 'https://autoartmodels.de'
 API = ORIGIN + '/wp-json/wc/store/v1/products'
 
 
-def parse_products(products):
+PUBLICATIONS_API = ORIGIN + '/wp-json/wp/v2/product'
+
+
+def publication_fields(publication):
+    """Use WordPress publication metadata, never image upload directory dates."""
+    try:
+        local = datetime.fromisoformat(publication['date'])
+        utc = datetime.fromisoformat(publication['date_gmt'])
+        if local.tzinfo is not None or utc.tzinfo is not None:
+            raise ValueError('Expected WordPress local and UTC wall times')
+        stamp = local.replace(tzinfo=timezone(local - utc)).isoformat()
+    except (KeyError, TypeError, ValueError):
+        stamp = None
+    return published_fields({'published_at': stamp})
+
+
+def parse_products(products, publications=()):
+    dates = {p['id']: p for p in publications}
     rows = []
     for product in products:
         categories = product.get('categories', [])
@@ -61,4 +79,7 @@ def parse_products(products):
                      'status': status, 'source_url': product['permalink'],
                      'cover_url': cover, 'gallery_urls': gallery, 'detail_collected': True,
                      'description': description[:12000]})
+        publication = dates.get(product['id'])
+        if publication and publication.get('link') == product['permalink']:
+            rows[-1].update(publication_fields(publication))
     return rows

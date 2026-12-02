@@ -9,7 +9,7 @@ import time
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from backend.app.sources.autoart import API, parse_products
+from backend.app.sources.autoart import API, PUBLICATIONS_API, parse_products
 
 
 def collect(cache, output):
@@ -48,13 +48,34 @@ def collect(cache, output):
             page += 1
     if len(products) != source_total:
         raise ValueError('AUTOart source changed during collection; rerun in a fresh cache')
-    items = parse_products(products)
+    publications = []
+    with httpx.Client(timeout=30, follow_redirects=False, headers={'User-Agent': 'LittleAtlasCatalog/1.0'}) as client:
+        page, pages = 1, 1
+        while page <= pages:
+            raw = cache / f'publications-{page}.json'
+            if raw.exists():
+                document = json.loads(raw.read_text(encoding='utf-8'))
+            else:
+                response = client.get(PUBLICATIONS_API, params={'per_page': 100, 'page': page,
+                                                               '_fields': 'id,link,date,date_gmt'})
+                response.raise_for_status()
+                document = {'pages': int(response.headers['X-WP-TotalPages']), 'items': response.json()}
+                raw.write_text(json.dumps(document), encoding='utf-8')
+                time.sleep(2)
+            pages = document['pages']
+            publications.extend(document['items'])
+            page += 1
+    if len({p['id'] for p in publications}) != len(publications):
+        raise ValueError('Repeated AUTOart publication pagination')
+    items = parse_products(products, publications)
+    if any(not r.get('published_year') for r in items):
+        raise ValueError('Missing AUTOart publication metadata; retain the previous snapshot')
     if len({r['id'] for r in items}) != len(items):
         raise ValueError('Conflicting AUTOart SKUs')
     collected = datetime.now(timezone.utc).isoformat()
     document = {'schema_version': 1, 'collected_at': collected, 'items': items,
                 'coverage': {'autoart': {'scope': 'AUTOart 欧洲官网车型目录（包含在售、售罄和预告；不代表历年完整档案）',
-                                         'source_products': source_total, 'excluded_non_cars': source_total - len(items),
+                                         'year_basis': 'official_published_at', 'source_products': source_total, 'excluded_non_cars': source_total - len(items),
                                          'pages': pages, 'models': len(items), 'detail_galleries': sum(bool(i['gallery_urls']) for i in items),
                                          'without_official_images': sum(not i['gallery_urls'] for i in items), 'collected_at': collected}}}
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -100,25 +100,26 @@ def test_large_gallery_waits_without_exhausting_page_and_list_threads(client, mo
         assert all(f.result(timeout=5).status_code == 200 for f in pending)
 
 
-def test_hotwheels_year_index_filters_and_sorting_use_official_listing_dates(client):
+@pytest.mark.parametrize('kind', ['hotwheels', 'bburago', 'autoart'])
+def test_listing_year_index_filters_and_sorting_use_official_listing_dates(client, kind):
     store = client.app.state.diecast
     original = deepcopy(next(iter(store.rows.values())))
     for key, date, year in [('older', '2026-02-01T11:00:00-06:00', 2026),
                             ('newest', '2026-11-25T11:00:00-06:00', 2026),
                             ('prior', '2025-12-01T11:00:00-06:00', 2025), ('unknown', None, None)]:
-        row = dict(original, id='hotwheels-' + key, catalog='hotwheels', name='2024 Vehicle ' + key,
+        row = dict(original, id=kind + '-' + key, catalog=kind, name='2024 Vehicle ' + key,
                    release_year=2022, published_at=date, published_year=year,
                    published_date=date[:10] if date else None)
         store.rows[row['id']] = row
-    filters = client.get('/api/diecast/hotwheels/filters').json()
+    filters = client.get(f'/api/diecast/{kind}/filters').json()
     assert filters['years'] == [2026, 2025] and filters['unknown_year'] is True
-    listing = client.get('/api/diecast/hotwheels').json()
-    assert [r['id'] for r in listing['items']] == ['hotwheels-newest', 'hotwheels-older', 'hotwheels-prior', 'hotwheels-unknown']
-    selected = client.get('/api/diecast/hotwheels?year=2026&page_size=1&page=2').json()
-    assert selected['total'] == 2 and selected['items'][0]['id'] == 'hotwheels-older'
+    listing = client.get(f'/api/diecast/{kind}').json()
+    assert [r['id'] for r in listing['items']] == [kind + '-' + key for key in ['newest', 'older', 'prior', 'unknown']]
+    selected = client.get(f'/api/diecast/{kind}?year=2026&page_size=1&page=2').json()
+    assert selected['total'] == 2 and selected['items'][0]['id'] == kind + '-older'
     assert selected['items'][0]['release_year'] == 2022
-    assert client.get('/api/diecast/hotwheels?year=2024').json()['total'] == 0
-    assert client.get('/api/diecast/hotwheels?year=unknown').json()['items'][0]['id'] == 'hotwheels-unknown'
+    assert client.get(f'/api/diecast/{kind}?year=2024').json()['total'] == 0
+    assert client.get(f'/api/diecast/{kind}?year=unknown').json()['items'][0]['id'] == kind + '-unknown'
 
 
 def test_private_new_pages_and_images_require_login(tmp_path):

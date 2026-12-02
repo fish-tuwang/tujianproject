@@ -280,7 +280,7 @@ def catalogue(kind, request):
 
 
 def index_year(row):
-    return row.get('published_year') if row['catalog'] == 'hotwheels' else row.get('release_year')
+    return row.get('published_year') if row['catalog'] in {'hotwheels', 'bburago', 'autoart'} else row.get('release_year')
 
 
 @router.get('/{kind}/filters')
@@ -302,7 +302,7 @@ def listing(kind: str, request: Request, q: str = Query('', max_length=100), bra
             and all(not v or r.get(k) == v for k, v in [('brand', brand), ('scale', scale), ('series', series), ('edition', edition)])
             and (not year or str(index_year(r) or 'unknown') == year)]
     rows.sort(key=lambda r: (index_year(r) is None, -(index_year(r) or 0), r['name'].casefold(), r['id']))
-    if kind == 'hotwheels':
+    if kind in {'hotwheels', 'bburago', 'autoart'}:
         rows.sort(key=lambda r: r.get('published_at') or '', reverse=True)
     total = len(rows)
     return {'items': [public(r) for r in rows[(page - 1) * page_size:page * page_size]],
