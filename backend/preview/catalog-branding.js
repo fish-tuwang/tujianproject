@@ -38,22 +38,24 @@ function updateBrand(){
 updateBrand();
 new MutationObserver(updateBrand).observe(document.body,{attributes:true,attributeFilter:['data-catalog']});
 
-// Warm the exact resources used by each document, including render-blocking CSS.
-const navigationAssets={
-  'diecast.html':['style.css','theme.css','diecast.css','auth-client.js','diecast.js?v=20261202-navigation2'],
-  'gunpla.html':['style.css?v=0.11.0','theme.css?v=0.11.0','gunpla.css?v=0.11.5','auth-client.js?v=0.11.0','gunpla.js?v=20261202-navigation2'],
-  'index.html':['style.css?v=0.9.1','theme.css?v=20261118-year-index','pokemon-details.js?v=0.7.1','auth-client.js?v=0.10.0','app.js?v=20261202-navigation2']
-};
+// Read resource URLs from the target document to preserve Mac-specific versions.
 const warmed=new Set();
-function warmNavigation(event){
+async function warmNavigation(event){
   const link=event.target.closest('.nav-item[href]');if(!link)return;
   const url=new URL(link.href,location.href);if(url.origin!==location.origin)return;
-  const page=url.pathname.split('/').pop();
-  const resources=navigationAssets[page||'index.html'];if(!resources)return;
-  for(const path of resources){
-    const href=new URL(path,import.meta.url).href;if(warmed.has(href))continue;warmed.add(href);
-    fetch(href,{credentials:'same-origin',priority:'low'}).catch(()=>{});
-  }
+  const page=url.pathname.split('/').pop()||'index.html';
+  if(!['index.html','gunpla.html','diecast.html'].includes(page))return;
+  const key='page:'+url.pathname;if(warmed.has(key))return;warmed.add(key);
+  try{
+    const response=await fetch(url.href,{credentials:'same-origin',priority:'low'});if(!response.ok)return;
+    const document=new DOMParser().parseFromString(await response.text(),'text/html');
+    for(const node of document.querySelectorAll('link[rel="stylesheet"][href],script[src]')){
+      const asset=new URL(node.getAttribute('href')||node.getAttribute('src'),url);
+      if(asset.origin!==location.origin||!asset.pathname.startsWith('/preview/')||!asset.pathname.match(/\.(css|js)$/))continue;
+      if(warmed.has(asset.href))continue;warmed.add(asset.href);
+      fetch(asset.href,{credentials:'same-origin',priority:'low'}).catch(()=>{});
+    }
+  }catch(_){/* Navigation itself remains available if warming fails. */}
 }
 nav?.addEventListener('pointerover',warmNavigation);
 nav?.addEventListener('focusin',warmNavigation);
