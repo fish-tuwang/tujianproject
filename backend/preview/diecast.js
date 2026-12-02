@@ -20,7 +20,19 @@ async function request(path,query={},signal){
   if(response.status===401){window.CatalogAuth?.expire();throw new Error('请重新登录');}
   const data=await response.json();if(!response.ok)throw new Error(data.message||'加载失败，请重试');return data;
 }
-function photo(url,name,lazy=true){if(!url)return '<span class="dc-photo-empty">暂无官方图片</span>';return `<img src="${esc(url)}" alt="${esc(name)}" loading="${lazy?'lazy':'eager'}" decoding="async">`;}
+function displayURL(url, width = 480) {
+  if (!url?.startsWith('/api/')) return url;
+  const display = new URL(url, location.origin);
+  display.searchParams.set('width', String(width));
+  return display.pathname + display.search;
+}
+function photo(url,name,lazy=true,width=lazy?480:960){if(!url)return '<span class="dc-photo-empty">暂无官方图片</span>';return `<img src="${esc(displayURL(url,width))}" data-original="${esc(url)}" fetchpriority="${lazy?'low':'high'}" alt="${esc(name)}" loading="${lazy?'lazy':'eager'}" decoding="async">`;}
+document.addEventListener('error', event => {
+  const image = event.target;
+  if (image instanceof HTMLImageElement && image.dataset.original && image.src !== new URL(image.dataset.original, location.origin).href) {
+    image.src = image.dataset.original;
+  }
+}, true);
 function images(root){root.querySelectorAll('img').forEach(img=>{img.onerror=()=>{img.parentElement.classList.add('failed');img.alt='原图暂不可用';};});}
 function setTheme(){
   document.body.dataset.catalog=kind;const info=kinds[kind];$('catalog-title').textContent=info.name+' 图鉴';$('brand-label').textContent=info.name;$('hero-mark').textContent=kind==='autoart'?'AUTOart':info.name;$('catalog-description').textContent=info.description;$('year-index').setAttribute('aria-label',['hotwheels','bburago','autoart'].includes(kind)?'按官网上架年份筛选':'按发售年份筛选');document.querySelector('.dc-list-info>span:last-child').textContent=(['hotwheels','bburago','autoart'].includes(kind)?'官网上架年份':'发售年份')+'从新到旧 ↓';
@@ -32,7 +44,7 @@ async function load(){
   try{
     const result=await request(kind,filterParams(),controller.signal);if(ticket!==sequence)return;
     totalPages=result.total_pages;$('result-count').textContent=`共 ${result.total.toLocaleString()} 款车型 · 第 ${result.page} / ${totalPages} 页`;
-    $('cards').innerHTML=result.items.map(row=>`<button class="dc-card" data-id="${esc(row.id)}" aria-label="查看 ${esc(row.name)}"><span class="dc-cover">${photo(row.image_url,row.name)}</span><span class="dc-card-info"><span class="dc-sku">${esc(row.sku||row.series)}</span><span class="dc-name">${esc(row.name)}</span><span class="dc-brand">${esc(row.brand||kinds[kind].name)}</span><span class="dc-card-bottom"><em>${esc(row.scale||'比例未标注')}</em><span>${esc((['hotwheels','bburago','autoart'].includes(kind)?row.published_year:row.release_year)?(['hotwheels','bburago','autoart'].includes(kind)?row.published_year:row.release_year)+' 年':row.edition)} ↗</span></span></span></button>`).join('')||'<p class="dc-empty">没有找到匹配车型，试试其他名称或筛选条件。</p>';
+    $('cards').innerHTML=result.items.map((row,index)=>`<button class="dc-card" data-id="${esc(row.id)}" aria-label="查看 ${esc(row.name)}"><span class="dc-cover">${photo(row.image_url,row.name,index>=6,480)}</span><span class="dc-card-info"><span class="dc-sku">${esc(row.sku||row.series)}</span><span class="dc-name">${esc(row.name)}</span><span class="dc-brand">${esc(row.brand||kinds[kind].name)}</span><span class="dc-card-bottom"><em>${esc(row.scale||'比例未标注')}</em><span>${esc((['hotwheels','bburago','autoart'].includes(kind)?row.published_year:row.release_year)?(['hotwheels','bburago','autoart'].includes(kind)?row.published_year:row.release_year)+' 年':row.edition)} ↗</span></span></span></button>`).join('')||'<p class="dc-empty">没有找到匹配车型，试试其他名称或筛选条件。</p>';
     images($('cards'));$('previous').disabled=result.page<=1;$('next').disabled=result.page>=totalPages;$('page-label').textContent=`${result.page} / ${totalPages}`;$('page-jump').value=result.page;$('page-jump').max=totalPages;
   }catch(error){if(error.name!=='AbortError'&&ticket===sequence){$('result-count').textContent=error.message;$('cards').innerHTML='<p class="dc-empty">暂时无法加载，请点击重置筛选重试。</p>';}}
   finally{if(ticket===sequence)$('cards').removeAttribute('aria-busy');}

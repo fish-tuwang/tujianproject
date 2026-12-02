@@ -38,7 +38,7 @@ def test_sidebar_preserves_private_template_fields_and_invalidates_when_file_cha
     result = BeautifulSoup(render(), 'html.parser')
     assert result.select_one('#private-panel').text == 'Tools'
     assert result.select_one('#series-index').text == 'custom'
-    assert result.select_one('script[src]')['src'] == 'app.js?v=mac'
+    assert result.select_one('script[src]')['src'] == 'app.js?v=mac&images=20261203-images1'
     assert result.select_one('link')['href'] == 'theme.css?v=mac'
     path.write_text(template.replace('custom', 'updated-custom'), encoding='utf-8')
     assert 'updated-custom' in render()

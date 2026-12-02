@@ -142,6 +142,8 @@ def denial(request, *, must_change=False):
 
 
 def install_auth(app, settings):
+    from .image_delivery import install_image_delivery
+    install_image_delivery(app)
     app.state.auth_store = AuthStore(settings.auth_path, settings.auth_session_seconds) if settings.auth_enabled else None
     if settings.auth_enabled:
         directory = Path(settings.artifact_dir)
@@ -179,9 +181,11 @@ def install_auth(app, settings):
             if profile['must_change_password'] and path not in ACCOUNT_PATHS:
                 return denial(request, must_change=True)
         response = await call_next(request)
-        # Cache only non-personal UI assets. Documents and API data stay no-store.
+        # Image reuse always revalidates through this login guard.
         ui_asset = path.startswith('/preview/') and (path.endswith(('.css', '.js')) or path.startswith('/preview/icons/'))
-        if request.method in {'GET', 'HEAD'} and response.status_code in {200, 304} and ui_asset:
+        if response.status_code in {200, 304} and response.headers.get('X-Catalog-Image') == '1':
+            response.headers['Cache-Control'] = 'private, no-cache, must-revalidate'
+        elif request.method in {'GET', 'HEAD'} and response.status_code in {200, 304} and ui_asset:
             response.headers['Cache-Control'] = 'private, max-age=300'
         else:
             response.headers['Cache-Control'] = 'private, no-store'

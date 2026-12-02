@@ -61,7 +61,7 @@ function setImageScale(value) {
 function closeImageViewer(){if($('image-viewer').open)$('image-viewer').close();}
 function openImageViewer(img) {
   if(!img.naturalWidth)return;
-  $('enlarged-image').src=img.src;$('enlarged-image').alt=img.alt;
+  $('enlarged-image').src=img.dataset.original||img.src;$('enlarged-image').alt=img.alt;
   $('image-caption').textContent=img.alt;setImageScale(1);$('image-viewer').showModal();
   $('image-stage').scrollTo(0,0);
 }
@@ -73,16 +73,25 @@ function bindDetailZoom(root) {
   });
 }
 
+function displayURL(url, width = 480) {
+  if (!url?.startsWith('/api/')) return url;
+  const display = new URL(url, location.origin);
+  display.searchParams.set('width', String(width));
+  return display.pathname + display.search;
+}
 function imageURL(item) { return item.image_url || item.preview_image_url || null; }
-function imageMarkup(item, url, name, lazy = false) {
-  return `<span class="image-placeholder">${url ? '原图加载中…' : '暂无原图'}</span>` + (url ? `<img loading="${lazy ? 'lazy' : 'eager'}" fetchpriority="${lazy ? 'low' : 'auto'}" style="opacity:0" src="${escapeHTML(url)}" alt="${escapeHTML(name)}">` : '');
+function imageMarkup(item, url, name, lazy = false, width = lazy ? 480 : 960) {
+  return `<span class="image-placeholder">${url ? '图片加载中…' : '暂无原图'}</span>` + (url ? `<img loading="${lazy ? 'lazy' : 'eager'}" fetchpriority="${lazy ? 'low' : 'high'}" style="opacity:0" src="${escapeHTML(displayURL(url, width))}" data-original="${escapeHTML(url)}" decoding="async" alt="${escapeHTML(name)}">` : '');
 }
 function bindImages(root) {
+  if (root.id === 'cards') root.querySelectorAll('img').forEach((image, index) => {
+    if (index < 6) { image.loading = 'eager'; image.fetchPriority = 'high'; }
+  });
   root.querySelectorAll('img').forEach(img => {
     const parent = img.parentElement;
-    const show = () => { if (!img.naturalWidth) return; const placeholder = parent.querySelector('.image-placeholder'); if (placeholder) placeholder.remove(); img.style.opacity = '1'; const label = parent.querySelector('.art-label, .detail-art-note'); if (label) label.textContent = '源站原图 · 来源见资料页'; };
+    const show = () => { if (!img.naturalWidth) return; const placeholder = parent.querySelector('.image-placeholder'); if (placeholder) placeholder.remove(); img.style.opacity = '1'; const label = parent.querySelector('.art-label, .detail-art-note'); if (label) label.textContent = '图片来源见资料页'; };
     img.onload = show;
-    img.onerror = () => { img.remove(); const placeholder = parent.querySelector('.image-placeholder'); if (placeholder) placeholder.textContent = '原图暂不可用'; const label = parent.querySelector('.art-label, .detail-art-note'); if (label) label.textContent = ''; };
+    img.onerror = () => { if (img.dataset.original && img.src !== new URL(img.dataset.original, location.origin).href) { img.src = img.dataset.original; return; } img.remove(); const placeholder = parent.querySelector('.image-placeholder'); if (placeholder) placeholder.textContent = '原图暂不可用'; const label = parent.querySelector('.art-label, .detail-art-note'); if (label) label.textContent = ''; };
     if (img.complete) { if (img.naturalWidth) show(); else img.onerror(); }
   });
 }

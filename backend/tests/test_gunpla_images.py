@@ -110,7 +110,7 @@ def test_display_cache_cannot_bypass_login_or_logout(auth_client, session):
     assert auth_client.get(url).status_code == 401
     assert signin(auth_client).status_code == 200
     image = auth_client.get(url)
-    assert image.status_code == 200 and 'no-store' in image.headers['cache-control']
+    assert image.status_code == 200 and 'no-cache' in image.headers['cache-control']
     etag = {'If-None-Match': image.headers['etag']}
     assert auth_client.get(url, headers=etag).status_code == 304
     assert auth_client.post('/api/auth/logout', headers=CLIENT, json={}).status_code == 200

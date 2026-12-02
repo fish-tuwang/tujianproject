@@ -31,6 +31,8 @@ def display_preview(original, width, directory):
     if target.exists():
         return target.read_bytes()
     with Image.open(BytesIO(original)) as image:
+        if getattr(image, 'is_animated', False):
+            raise ValueError('animated images retain their original representation')
         if image.width * image.height > MAX_PREVIEW_PIXELS:
             raise ValueError('display image exceeds pixel limit')
         image.draft('RGB', (width, width))

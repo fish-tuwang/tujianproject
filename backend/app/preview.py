@@ -37,6 +37,11 @@ def set_icon(soup, host, kind):
 def render_sidebar(filename, modified, size, kind):
     # Stat values are part of the key so changed local templates invalidate the cache.
     soup = BeautifulSoup(Path(filename).read_text(encoding='utf-8'), 'html.parser')
+    for script in soup.select('script[src]'):
+        source = script['src'].split('?')[0]
+        if source in {'app.js', 'gunpla.js', 'diecast.js'}:
+            separator = '&' if '?' in script['src'] else '?'
+            script['src'] += separator + 'images=20261203-images1'
     nav = soup.select_one('.sidebar nav')
     if nav is None:
         return str(soup)

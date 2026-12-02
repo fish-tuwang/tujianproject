@@ -10,7 +10,12 @@ import('./catalog-branding.js?v=20261202-navigation2');
   history.scrollRestoration='manual';
   function saved(){try{const value=JSON.parse(sessionStorage.getItem(key));if(!value||!value.query)return null;const q={...defaults};for(const field of Object.keys(defaults))if(typeof value.query[field]===typeof defaults[field])q[field]=value.query[field];if(!['grade','series'].includes(q.mode))return null;if(![20,40,60,100].includes(q.limit)||q.page<1)return null;return {query:q,scrollY:Number.isFinite(value.scrollY)?Math.max(0,value.scrollY):0};}catch(_){return null;}}
   function remember(top=$('detail-dialog').open?returnY:scrollY){try{sessionStorage.setItem(key,JSON.stringify({query:state.query,scrollY:top}));}catch(_){}}
-  function displayURL(url,width=480){return url?.startsWith('/api/reference-images/')?url+'/display?width='+width:url;}
+  function displayURL(url, width = 480) {
+  if (!url?.startsWith('/api/')) return url;
+  const display = new URL(url, location.origin);
+  display.searchParams.set('width', String(width));
+  return display.pathname + display.search;
+}
   function picture(url,name,lazy=true,width=480,priority='low'){return url?`<img src="${escape(displayURL(url,width))}" data-original="${escape(url)}" alt="${escape(name)}" loading="${lazy?'lazy':'eager'}" fetchpriority="${priority}" decoding="async">`:'<span class="missing">暂无原图</span>';}
   function imageErrors(root){root.querySelectorAll('img').forEach(img=>img.onerror=()=>{const original=img.dataset.original;if(original&&img.src!==new URL(original,location.origin).href){img.src=original;return;}const note=document.createElement('span');note.className='missing';note.textContent='原图暂不可用';img.replaceWith(note);});}
   async function request(path='',params={},signal){
