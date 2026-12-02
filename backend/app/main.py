@@ -85,7 +85,8 @@ def create_app(settings):
         return RedirectResponse('/preview/')
 
     app.mount('/admin', StaticFiles(directory=ROOT / 'backend/admin', html=True, check_dir=False), name='admin')
-    app.mount('/preview', StaticFiles(directory=ROOT / 'backend/preview', html=True, check_dir=False), name='preview')
+    from .preview import PreviewFiles
+    app.mount('/preview', PreviewFiles(directory=ROOT / 'backend/preview', html=True, check_dir=False), name='preview')
     from .auth import install_auth
     install_auth(app, settings)
     return app
