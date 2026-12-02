@@ -1,5 +1,5 @@
 'use strict';
-import('./catalog-branding.js');
+import('./catalog-branding.js?v=20261202-navigation2');
 (() => {
   const $ = id => document.getElementById(id);
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -114,7 +114,7 @@ import('./catalog-branding.js');
   window.GunplaPage={state,load,setFilters,closeDetail,openProduct};
   (async()=>{
     try{
-      await window.CatalogAuth?.ready;if(window.CatalogAuth?.expired)return;
+      if(window.CatalogAuth?.expired)return;
       const snapshot=saved();if(snapshot)state.query=snapshot.query;
       const [filters,homepage,initial]=await Promise.all([request('/filters'),request('/home'),request('',state.query)]);
       metadata=filters;home=homepage;renderFilters();renderHome();await load(initial);

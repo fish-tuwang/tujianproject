@@ -1,4 +1,4 @@
-import './catalog-branding.js';
+import './catalog-branding.js?v=20261202-navigation2';
 
 const kinds={autoart:{name:'AUTOart 奥拓',description:'从经典到现代，探索各比例汽车模型与精细工艺。'},minigt:{name:'MINI GT',description:'在 1:64 的世界里，发现精细比例与丰富涂装。'},bburago:{name:'比美高 Bburago',description:'从经典公路车到赛道传奇，探索不同比例的合金收藏。'},hotwheels:{name:'风火轮 Hot Wheels',description:'让热爱疾驰，探索收藏系列与特别涂装。'}};
 const $=id=>document.getElementById(id);

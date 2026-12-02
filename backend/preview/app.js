@@ -1,5 +1,5 @@
 'use strict';
-import('./catalog-branding.js');
+import('./catalog-branding.js?v=20261202-navigation2');
 const $ = id => document.getElementById(id);
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const types = ['一般','火','水','电','草','冰','格斗','毒','地面','飞行','超能力','虫','岩石','幽灵','龙','恶','钢','妖精'];
@@ -390,4 +390,5 @@ populate($('type'),types.map(v=>[v,v]),'全部属性');window.addEventListener('
 window.addEventListener('pagehide',()=>rememberCatalogList());
 fetch('/health/ready').then(r=>{$('connection').textContent=r.ok?'图鉴服务已连接':'图鉴正在准备';}).catch(()=>$('connection').textContent='暂时离线');
 browseObserver.observe($('scroll-sentinel'));
-if(window.CatalogAuth)window.CatalogAuth.ready.then(()=>{if(!window.CatalogAuth.expired)route();});else route();
+// The document and every API request are already authenticated by the server.
+route();
