@@ -72,3 +72,15 @@ def test_manifest_entries_keep_exact_reviewed_identity_and_scoped_photo_links():
     for model_id, record in rows.items():
         assert record['id'] == model_id
         assert boxes.validate(record) == record['image']['sha256']
+
+
+@pytest.mark.parametrize('photo_code,accepted', [('2010679011', True), ('2010001679011', True), ('2010577454', False)])
+def test_observed_legacy_kenbox_image_sku_still_binds_to_one_product(tmp_path, monkeypatch, photo_code, accepted):
+    _, record, _, _ = sample(tmp_path, monkeypatch)
+    record['source_url'] = 'https://ken-box.com/SHOP/2010001679011.html'
+    record['image']['url'] = 'https://image1.shopserve.jp/ken-box.com/pic-labo/llimg/' + photo_code + '_2.jpg?t=20210910165030'
+    record['gallery_urls'] = [record['image']['url']]
+    if accepted:
+        assert boxes.validate(record) == record['image']['sha256']
+    else:
+        with pytest.raises(ValueError): boxes.validate(record)

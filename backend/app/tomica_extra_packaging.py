@@ -2,7 +2,6 @@
 from functools import lru_cache
 import hashlib
 import json
-from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
@@ -30,9 +29,13 @@ def validate(record):
                  and re.fullmatch(r'/tomica/kaisetu[^/]*/[\w.-]+\.html', page.path)
                  and re.fullmatch(r'/tomica/photo[^/]*/[\w.-]+\.(?:jpg|jpeg|png)', photo.path, re.I))
     shop = re.fullmatch(r'/SHOP/(\d+)\.html', page.path)
+    codes = [shop[1]] if shop else []
+    # Older KENBOX pages retain their original shorter image SKU.
+    if shop and re.fullmatch(r'2010001\d{6}', shop[1]):
+        codes.append('2010' + shop[1][-6:])
     kenbox = (page.netloc == 'ken-box.com' and shop
               and photo.netloc == 'image1.shopserve.jp'
-              and re.fullmatch(r'/ken-box\.com/pic-labo/llimg/' + shop[1] + r'_\d+\.jpg', photo.path)
+              and re.fullmatch(r'/ken-box\.com/pic-labo/llimg/(?:' + '|'.join(codes) + r')_\d+\.jpg', photo.path)
               and (not photo.query or re.fullmatch(r't=\d{14}', photo.query)))
     hobby_id = re.fullmatch(r'/(\d{8})', page.path)
     hobby = (page.netloc == photo.netloc == 'www.1999.co.jp' and hobby_id
