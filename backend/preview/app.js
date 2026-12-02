@@ -3,6 +3,7 @@ import('./catalog-branding.js');
 const $ = id => document.getElementById(id);
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const types = ['一般','火','水','电','草','冰','格斗','毒','地面','飞行','超能力','虫','岩石','幽灵','龙','恶','钢','妖精'];
+function tomicaName(value) { return String(value ?? '').replace(/^(?:\s*<\d+>)+\s*/, ''); }
 const catalogKinds = ['tomica', 'pokemon'];
 const entryKind = new URLSearchParams(location.search).get('catalog');
 const initialHashKind = location.hash.slice(1).split('/')[0];
@@ -99,7 +100,8 @@ async function request(path, params = {}, signal) {
 
 function renderCards() {
   $('cards').innerHTML = state.items.map((item,index)=>{
-    const name=item.name_display||item.name_original||item.name_zh;
+    const rawName=item.name_display||item.name_original||item.name_zh;
+    const name=state.kind==='tomica'?tomicaName(rawName):rawName;
     const subtitle=state.kind==='tomica'?(item.brand||'品牌待整理'):(item.name_en||'POKÉMON');
     const label=state.kind==='tomica'?'No. '+item.number:'#'+String(item.dex).padStart(4,'0');
     return `<button class="catalog-card" data-index="${index}" aria-label="查看${escapeHTML(name)}"><div class="card-art" data-type="${escapeHTML((item.types||[])[0]||'一般')}">${imageMarkup(item,imageURL(item),name,true)}<span class="art-label"></span></div><div class="card-number">${escapeHTML(label)}<span class="dot">·</span></div><h3 class="card-name">${escapeHTML(name)}</h3><div class="card-subtitle">${escapeHTML(subtitle)}</div><div class="card-foot"><div>${state.kind==='tomica'?`<span class="year-tag">${item.release_year?item.release_year+' 年':'年份待整理'}</span> <span>${escapeHTML(item.scale||'比例待整理')}</span>`:typeTags(item.types)}</div><span class="arrow">↗</span></div></button>`;
@@ -296,7 +298,7 @@ async function selectKind(kind, restored=null) {
   try {
     const featured = kind === 'pokemon' ? await request('pokemon/25') : state.items[0];
     if (state.kind === kind && featured) {
-      $('feature-art').innerHTML = imageMarkup(featured, imageURL(featured), featured.name_zh || featured.name_original);
+      $('feature-art').innerHTML = imageMarkup(featured, imageURL(featured), kind==='tomica'?tomicaName(featured.name_display||featured.name_original):featured.name_zh);
       bindImages($('feature-art'));
     }
   } catch (_) { /* Catalog remains usable when the featured item is unavailable. */ }
@@ -308,7 +310,8 @@ function fact(label,value){return `<div><div class="fact-label">${escapeHTML(lab
 function renderDetail() {
   const item=state.detail,kind=state.kind,form=(item.forms||[])[state.activeForm];
   const selectedImage = state.activeForm > 0 ? (form && imageURL(form)) : imageURL(item);
-  const title=item.name_display||item.name_original||item.name_zh;
+  const rawTitle=item.name_display||item.name_original||item.name_zh;
+  const title=kind==='tomica'?tomicaName(rawTitle):rawTitle;
   const label=kind==='tomica'?'No. '+item.number:'#'+String(item.dex).padStart(4,'0');
   let sections;
   if(kind==='tomica'){
@@ -319,7 +322,7 @@ function renderDetail() {
   $('detail-dialog').classList.remove('news-detail-dialog');
   $('detail-dialog').classList.toggle('pokemon-detail-dialog',kind==='pokemon');
   const sourceLink=kind==='pokemon'?`${/^https?:\/\//.test(item.source_url)?`<a href="${escapeHTML(item.source_url)}" target="_blank" rel="noopener noreferrer">查看资料来源 ↗</a>`:'演示记录 · 用于浏览与样式调整'}<br>`:'';
-  $('detail-root').innerHTML=`<div class="detail-layout"><div class="detail-visual">${imageMarkup(item,selectedImage,title)}<div class="detail-art-note"></div></div><div class="detail-content"><div class="detail-eyebrow">${escapeHTML(label)} / LITTLE ATLAS</div><h2>${escapeHTML(title)}</h2><div class="detail-subtitle">${escapeHTML(item.name_en||item.name_original)}</div>${kind==='pokemon'?`<div class="detail-tags">${typeTags(form?form.types:item.types)}</div>`:''}${sections}<div class="source-note">${sourceLink}最近更新：${escapeHTML(item.updated_at?new Date(item.updated_at).toLocaleDateString('zh-CN'):'待更新')}</div></div></div>`;
+  $('detail-root').innerHTML=`<div class="detail-layout"><div class="detail-visual">${imageMarkup(item,selectedImage,title)}<div class="detail-art-note"></div></div><div class="detail-content"><div class="detail-eyebrow">${escapeHTML(label)} / LITTLE ATLAS</div><h2>${escapeHTML(title)}</h2><div class="detail-subtitle">${escapeHTML(kind==='tomica'?tomicaName(item.name_original):(item.name_en||item.name_original))}</div>${kind==='pokemon'?`<div class="detail-tags">${typeTags(form?form.types:item.types)}</div>`:''}${sections}<div class="source-note">${sourceLink}最近更新：${escapeHTML(item.updated_at?new Date(item.updated_at).toLocaleDateString('zh-CN'):'待更新')}</div></div></div>`;
   if(kind==='pokemon'){
     const extra=document.createElement('section');extra.id='pokemon-extra';extra.className='pokemon-extra';$('detail-root').append(extra);
     window.PokemonDetails.mount(extra,item.extra,{escapeHTML,typeTags,imageMarkup,imageURL,bindImages});
