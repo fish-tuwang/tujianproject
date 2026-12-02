@@ -1,4 +1,4 @@
-from backend.app.sources.diecast import mini_listing, mini_detail, shopify_products
+from backend.app.sources.diecast import mini_listing, mini_detail, shopify_products, published_fields
 
 
 def product(title, **overrides):
@@ -18,6 +18,16 @@ def test_shopify_preserves_original_and_does_not_invent_release_year():
     rows = shopify_products({'products': [product('2022 Hot Wheels Car Culture Mix')]}, 'hotwheels')
     assert rows[0]['release_year'] == 2022
     assert rows[0]['series'] == 'Car Culture'
+
+
+def test_hotwheels_official_listing_date_does_not_become_vehicle_or_release_year():
+    value = product('Hot Wheels Premium 2025 BMW M5', published_at='2026-11-20T11:00:02-06:00')
+    row = shopify_products({'products': [value]}, 'hotwheels')[0]
+    assert row['published_year'] == 2026 and row['published_date'] == '2026-11-20'
+    assert row['release_year'] is None and row['release_date'] is None
+    for stamp in [None, '', 'wrong', '2026-11-20T11:00:02']:
+        assert published_fields({'published_at': stamp})['published_year'] is None
+    assert published_fields({'published_at': '2026-01-01T00:00:00Z'})['published_year'] == 2026
 
 
 def test_excludes_accessories_rc_and_merch_but_keeps_car_sets():

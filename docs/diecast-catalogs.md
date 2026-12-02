@@ -48,3 +48,7 @@ python scripts/collect_autoart.py --cache artifacts/autoart-crawl-YYYYMMDD
 ```
 
 页面沿用现有登录和缓存。新增图片仅允许 `https://autoartmodels.de/wp-content/uploads/`；列表用官网缩略封面，详情用结构化图库原图。导航标识和 favicon 均使用官网公开的 `favicon.png`，保留官方图形。数据覆盖欧洲官网当前可访问目录，并不代表 AUTOart 历年所有车型。
+
+## 风火轮年份口径
+
+用户确认按官网上架年份浏览。`published_at`、`published_date`、`published_year` 来自 Mattel 商品接口的 `published_at`，与原 `release_year` 分开保留。索引、卡片年份、分页筛选和默认倒序使用官网上架时间；详情明确标为“官网上架日期”。2026年221款、2025年166款、2024年85款、2023年106款、2022年30款、2021年21款。原始发售年份、名称中的真车年份及其他品牌数据不改。

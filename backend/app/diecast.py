@@ -279,10 +279,15 @@ def catalogue(kind, request):
         return [deepcopy(r) for r in store.rows.values() if r['catalog'] == kind]
 
 
+def index_year(row):
+    return row.get('published_year') if row['catalog'] == 'hotwheels' else row.get('release_year')
+
+
 @router.get('/{kind}/filters')
 def filters(kind: str, request: Request):
     rows = catalogue(kind, request)
-    return {'years': sorted({r['release_year'] for r in rows if r.get('release_year')}, reverse=True),
+    return {'years': sorted({index_year(r) for r in rows if index_year(r)}, reverse=True),
+            'unknown_year': any(index_year(r) is None for r in rows),
             **{key: sorted({r[key] for r in rows if r.get(key)}) for key in ['brand', 'scale', 'series', 'edition']},
             'coverage': snapshot()['coverage'].get(kind, {}), 'collected_at': snapshot()['collected_at']}
 
@@ -295,8 +300,10 @@ def listing(kind: str, request: Request, q: str = Query('', max_length=100), bra
     needle = normalized(q)
     rows = [r for r in rows if (not needle or needle in normalized(r['name'] + ' ' + r['sku'] + ' ' + (r['brand'] or '')))
             and all(not v or r.get(k) == v for k, v in [('brand', brand), ('scale', scale), ('series', series), ('edition', edition)])
-            and (not year or str(r.get('release_year') or 'unknown') == year)]
-    rows.sort(key=lambda r: (r.get('release_year') is None, -(r.get('release_year') or 0), r['name'].casefold(), r['id']))
+            and (not year or str(index_year(r) or 'unknown') == year)]
+    rows.sort(key=lambda r: (index_year(r) is None, -(index_year(r) or 0), r['name'].casefold(), r['id']))
+    if kind == 'hotwheels':
+        rows.sort(key=lambda r: r.get('published_at') or '', reverse=True)
     total = len(rows)
     return {'items': [public(r) for r in rows[(page - 1) * page_size:page * page_size]],
             'total': total, 'page': page, 'page_size': page_size, 'total_pages': max(1, (total + page_size - 1) // page_size)}

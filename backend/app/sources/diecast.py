@@ -1,5 +1,6 @@
 """Public manufacturer catalog parsers; a web publication date is not a release date."""
 import re
+from datetime import datetime
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 from bs4 import BeautifulSoup
@@ -25,6 +26,18 @@ def brand_name(name):
 def scale_value(value):
     match = re.search(r'\b1\s*[:/]\s*(\d{1,3})\b', value)
     return '1:' + match[1] if match else None
+
+
+def published_fields(product):
+    """Keep the official listing timestamp separate from toy and vehicle model years."""
+    stamp = product.get('published_at')
+    try:
+        date = datetime.fromisoformat(stamp.replace('Z', '+00:00'))
+        if date.tzinfo is None:
+            raise ValueError('Listing timestamp requires an explicit timezone')
+    except (AttributeError, TypeError, ValueError):
+        return {'published_at': None, 'published_date': None, 'published_year': None}
+    return {'published_at': stamp, 'published_date': date.date().isoformat(), 'published_year': date.year}
 
 
 def mini_listing(html):
@@ -101,4 +114,6 @@ def shopify_products(document, catalog):
                      'source_url': ('https://www.bburago.com/en-nl/products/' if catalog == 'bburago'
                                     else 'https://creations.mattel.com/products/') + product['handle'],
                      'description': body[:12000], 'gallery_urls': gallery, 'detail_collected': True})
+        if catalog == 'hotwheels':
+            rows[-1].update(published_fields(product))
     return rows
