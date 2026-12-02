@@ -7,6 +7,6 @@
 .dc-hero h1{color:#fff}.diecast-page .side-note{color:#9eacc0}.dc-image-stage img{background:#fff}
 
 /* Match the original catalog close icons and keep their position stable. */
-.dc-detail{scrollbar-gutter:stable}.dc-dialog-bar button,.dc-image header button{padding:0;width:32px;height:32px;flex:0 0 32px;line-height:1}.dc-dialog-bar button svg,.dc-image header button svg{display:block;width:20px;height:20px;pointer-events:none}
+.dc-detail{overflow:hidden}.dc-detail[open]{display:flex;flex-direction:column}.dc-detail>.dc-dialog-bar{flex:0 0 auto}.dc-detail>#detail-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;margin:0 6px 8px 0}.dc-dialog-bar button,.dc-image header button{padding:0;width:32px;height:32px;flex:0 0 32px;line-height:1}.dc-dialog-bar button svg,.dc-image header button svg{display:block;width:20px;height:20px;pointer-events:none}
 
 .diecast-page[data-catalog="autoart"]{--dc:#354d68;--dc-end:#8ba7c2;--dc-soft:#edf3f9}.dc-photo-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:#8c9bb0}.dc-no-art{min-height:240px;display:grid;place-items:center;color:#8c9bb0;font-size:13px}

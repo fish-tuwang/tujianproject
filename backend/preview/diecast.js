@@ -49,7 +49,7 @@ function fact(name,value){return `<div><dt>${esc(name)}</dt><dd>${esc(value||'�
 async function showDetail(identity){
   const ticket=++detailSequence;returnY=window.scrollY;
   history.replaceState(null,'',location.pathname+'?'+params+'#model='+encodeURIComponent(identity));
-  $('detail-brand').textContent=kinds[kind].name+' / MODEL ARCHIVE';$('detail-content').innerHTML='<p class="dc-loading">正在打开车型档案…</p>';if(!$('dc-detail').open)$('dc-detail').showModal();
+  $('detail-content').scrollTop=0;$('detail-brand').textContent=kinds[kind].name+' / MODEL ARCHIVE';$('detail-content').innerHTML='<p class="dc-loading">正在打开车型档案…</p>';if(!$('dc-detail').open)$('dc-detail').showModal();
   try{
     const row=await request(kind+'/'+encodeURIComponent(identity));if(ticket!==detailSequence)return;
     const price=row.price?`${row.currency} ${row.price}`:null;
