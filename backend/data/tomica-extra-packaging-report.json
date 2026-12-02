@@ -1,0 +1,51 @@
+{
+  "reviewed_at": "2026-12-02",
+  "model_inventory_checked": 17403,
+  "reviewed_models": 582,
+  "verified_original_images": 582,
+  "image_bytes": 54032174,
+  "by_source": {
+    "たかがトミカ、されどトミカ": 24,
+    "KENBOX": 556,
+    "Hobby Search": 2
+  },
+  "by_series": {
+    "Tomica": 443,
+    "Tomica Dream": 1,
+    "Tomica Premium": 14,
+    "Tomica Long": 35,
+    "Tomica Foreign": 80,
+    "Tomica Event": 9
+  },
+  "kenbox": {
+    "listing_pages_attempted": 121,
+    "product_listings_collected": 4382,
+    "initial_model_candidates": 707,
+    "initial_ambiguous_listing_matches": 61,
+    "first_pass_images": 495,
+    "first_pass_approved_regular_models": 452,
+    "recovery_models_checked": 239,
+    "recovery_images": 213,
+    "recovery_approved_models": 95,
+    "recovery_unresolved_fetches": 26,
+    "commemorative_editions_matched_to_separate_records": 9
+  },
+  "collector": {
+    "detail_pages_discovered": 297,
+    "reviewed_models": 24,
+    "remaining": "Collection interrupted by connection timeouts; remaining directory pages were not all retrieved."
+  },
+  "hobby_search": {
+    "reviewed_models": 2,
+    "remaining": "Bulk product-page requests returned HTTP 403. Only individually verified public packaging image links were used."
+  },
+  "matching": "Exact model ID, series, number, generation and original name; visually reviewed complete paper packaging; source gallery membership, product-bound photo URL and SHA-256 verified. Special edition boxes are not attached to regular models.",
+  "cover_priority": [
+    "verified official box",
+    "reviewed supplemental box",
+    "original car image"
+  ],
+  "database_fields_modified": [],
+  "cache": "All approved original bytes are seeded before publication and prewarmed to the Mac persistent image cache; only cached photos are exposed.",
+  "complete_catalog_claim": false
+}
