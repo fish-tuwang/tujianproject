@@ -1,4 +1,5 @@
 'use strict';
+import('./catalog-branding.js');
 const $ = id => document.getElementById(id);
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const types = ['一般','火','水','电','草','冰','格斗','毒','地面','飞行','超能力','虫','岩石','幽灵','龙','恶','钢','妖精'];
@@ -277,7 +278,7 @@ async function selectKind(kind, restored=null) {
   $('description').textContent=kind==='tomica'?'从一辆小车开始，发现微缩世界里的无限可能。':'从 #0001 出发，记录宝可梦世界里的每一份惊喜。';
   $('feature-label').textContent=kind==='tomica'?'TOMICA / 微缩收藏档案':'POKÉDEX / 宝可梦探索手册';$('feature-title').innerHTML=kind==='tomica'?'属于你的<br>车库小时光。':'下一次相遇，<br>就从这里开始。';$('feature-subtitle').textContent=kind==='tomica'?'穿过年份，找到那一辆心动的小车。':'循着图鉴编号，认识每一位特别的伙伴。';
   $('feature-art').replaceChildren();$('catalog-title').innerHTML=(kind==='tomica'?'探索多美卡':'探索宝可梦')+'<span class="title-mark">✦</span>';$('catalog-description').textContent=kind==='tomica'?'沿着年份与品牌，寻找你的下一份喜欢。':'每一个编号背后，都藏着一个独特的故事。';
-  $('search').placeholder=kind==='tomica'?'搜索车型、品牌或编号':'搜索名称或全国编号';$('sort-note').textContent=kind==='tomica'?'年份顺序 ↑':'全国编号 ↑';$('brand-wrap').classList.toggle('hidden',kind!=='tomica');$('type-wrap').classList.toggle('hidden',kind!=='pokemon');
+  $('search').placeholder=kind==='tomica'?'搜索车型、品牌或编号':'搜索名称或全国编号';$('sort-note').textContent=kind==='tomica'?'年份从新到旧 ↓':'全国编号 ↑';$('brand-wrap').classList.toggle('hidden',kind!=='tomica');$('type-wrap').classList.toggle('hidden',kind!=='pokemon');
   $('brand-wrap').hidden = kind !== 'tomica';
   $('year-panel').hidden = kind !== 'tomica';
   $('type-wrap').hidden = kind !== 'pokemon';

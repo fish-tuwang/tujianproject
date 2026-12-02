@@ -129,3 +129,20 @@ def test_cold_image_download_releases_database_session_first(client, monkeypatch
     monkeypatch.setattr(reference_images, 'cached_reference', download)
     response = client.get('/api/reference-images/'+identity)
     assert response.status_code == 200 and response.headers['x-catalog-cache'] == 'source'
+
+
+def test_tomica_newest_first_unknown_last_and_consistent_pagination(client, session):
+    repo = CatalogRepository(session)
+    for key, year in [('old', 2010), ('new', 2026), ('future', 2027), ('new-other', 2026), ('undated', None)]:
+        repo.publish_candidates(None, [SourceCandidate(kind='tomica_model', source_key=key,
+            fields={'number':key, 'name_original':key, 'brand':'Nissan', 'release_year':year})])
+    session.commit()
+    pages = [client.get('/api/tomica', params={'page':page, 'limit':2}).json()['items'] for page in [1, 2, 3]]
+    rows = [row for page in pages for row in page]
+    assert [r['release_year'] for r in rows] == [2027, 2026, 2026, 2010, None]
+    assert len({r['id'] for r in rows}) == 5
+    first = client.get('/api/tomica?limit=2').json()
+    second = client.get('/api/tomica', params={'limit':2, 'cursor':first['next_cursor']}).json()
+    assert first['items'] == pages[0] and second['items'] == pages[1]
+    filtered = client.get('/api/tomica?year=2026&brand=Nissan').json()['items']
+    assert len(filtered) == 2 and all(r['release_year'] == 2026 for r in filtered)
