@@ -144,5 +144,10 @@ def test_tomica_newest_first_unknown_last_and_consistent_pagination(client, sess
     first = client.get('/api/tomica?limit=2').json()
     second = client.get('/api/tomica', params={'limit':2, 'cursor':first['next_cursor']}).json()
     assert first['items'] == pages[0] and second['items'] == pages[1]
+    import base64, json
+    legacy = json.loads(base64.urlsafe_b64decode(first['next_cursor']))
+    legacy['sort_key'] = [2010, 'legacy-id']
+    stale = base64.urlsafe_b64encode(json.dumps(legacy).encode()).decode()
+    assert client.get('/api/tomica', params={'limit':2, 'cursor':stale}).status_code == 400
     filtered = client.get('/api/tomica?year=2026&brand=Nissan').json()['items']
     assert len(filtered) == 2 and all(r['release_year'] == 2026 for r in filtered)

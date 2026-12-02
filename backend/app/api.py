@@ -83,7 +83,7 @@ async def reference_image(asset_id: UUID, request: Request, session: Session = D
 
 @router.get('/tomica')
 def list_tomica(request: Request, query: Annotated[TomicaQuery, Query()], session: Session = Depends(get_session)):
-    return public_cached(request, session, 'tomica', 'list-v5', query.model_dump(), lambda repo: newest_tomica(repo, query))
+    return public_cached(request, session, 'tomica', 'list-v6', query.model_dump(), lambda repo: newest_tomica(repo, query))
 
 
 @router.get('/tomica/filters')
