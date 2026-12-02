@@ -12,7 +12,7 @@ NAMES = {'tomica': '多美卡图鉴', 'pokemon': '宝可梦图鉴', 'gunpla': '�
          'minigt': 'MINI GT 图鉴', 'bburago': '比美高图鉴',
          'hotwheels': '风火轮图鉴', 'autoart': 'AUTOart 奥拓'}
 DIECAST = ('minigt', 'bburago', 'hotwheels', 'autoart')
-HASH_BOOTSTRAP = """(()=>{const hash=location.hash.slice(1).split('/')[0],kind=hash==='tomica-news'?'tomica':hash;if(!['tomica','pokemon'].includes(kind)||kind===document.body.dataset.catalog)return;document.body.dataset.catalog=kind;document.body.classList.toggle('pokemon-theme',kind==='pokemon');document.querySelectorAll('.sidebar [data-kind]').forEach(link=>link.classList.toggle('active',link.dataset.kind===kind));const logo=document.querySelector('.brand-icon img');if(logo){logo.src='/preview/icons/'+kind+'.png';logo.dataset.catalogIcon=kind;}const favicon=document.querySelector('link[rel=icon]');if(favicon)favicon.href='/preview/icons/'+kind+'.png';document.title=(kind==='pokemon'?'宝可梦图鉴':'多美卡图鉴')+' · 小小藏家';})();"""
+HASH_BOOTSTRAP = """(()=>{const hash=location.hash.slice(1).split('/')[0],kind=hash==='tomica-news'?'tomica':hash;if(!['tomica','pokemon'].includes(kind)||kind===document.body.dataset.catalog)return;document.body.dataset.catalog=kind;document.body.classList.toggle('pokemon-theme',kind==='pokemon');document.querySelectorAll('.sidebar [data-kind]').forEach(link=>link.classList.toggle('active',link.dataset.kind===kind));const logo=document.querySelector('.brand-icon img');if(logo){logo.src='/preview/icons/'+kind+'.png';logo.dataset.catalogIcon=kind;logo.alt=kind==='pokemon'?'宝可梦图鉴':'多美卡图鉴';}const favicon=document.querySelector('link[rel=icon]');if(favicon)favicon.href='/preview/icons/'+kind+'.png';document.title=(kind==='pokemon'?'宝可梦图鉴':'多美卡图鉴')+' · 小小藏家';})();"""
 
 
 def icon(kind):
