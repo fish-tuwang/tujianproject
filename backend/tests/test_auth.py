@@ -45,7 +45,7 @@ def test_scrypt_has_random_salt_and_never_stores_plain_password():
     assert verify_password(PASSWORD, first) and not verify_password('incorrect', first)
     assert not verify_password(PASSWORD, first.replace('32768', '1073741824'))
     with pytest.raises(AuthError):
-        hash_password('short')
+        hash_password('')
 
 
 def test_concurrent_logins_have_only_one_winner_across_store_instances(store):
@@ -219,3 +219,22 @@ def test_gunpla_remains_private_and_legacy_document_clients_redirect(auth_client
         assert local.get('/api/gunpla', headers=headers).status_code == 200
         assert local.post('/api/gunpla', headers=headers).status_code == 401
         assert local.get('/api/auth/me', headers=headers).status_code == 401
+
+
+def test_short_password_account_has_catalog_access_but_no_robot_panel(auth_client):
+    store = auth_client.app.state.auth_store
+    store.create_user('catalog-reader', 'reader1234', must_change=False)
+    response = auth_client.post('/api/auth/login', json={'username': 'catalog-reader', 'password': 'reader1234'}, headers=CLIENT)
+    assert response.status_code == 200
+    assert auth_client.get('/preview/').status_code == 200
+    for path in ['/qq-panel/', '/qq-panel/api/status', '/qq-panel/api/config']:
+        assert auth_client.get(path).status_code == 403
+        assert auth_client.post(path, json={}).status_code == 403
+    response = auth_client.post('/api/auth/password', json={'current_password': 'reader1234', 'new_password': 'changed123'}, headers=CLIENT)
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize('password', ['', 'x' * 129])
+def test_password_still_rejects_empty_and_oversized_values(password):
+    with pytest.raises(AuthError, match='1–128'):
+        hash_password(password)

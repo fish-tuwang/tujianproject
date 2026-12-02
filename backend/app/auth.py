@@ -28,7 +28,7 @@ class LoginBody(BaseModel):
 
 class PasswordBody(BaseModel):
     current_password: str = Field(min_length=1, max_length=128)
-    new_password: str = Field(min_length=15, max_length=128)
+    new_password: str = Field(min_length=1, max_length=128)
 
 
 def request_token(request):

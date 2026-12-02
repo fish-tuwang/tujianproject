@@ -26,8 +26,8 @@ def username_key(value):
 
 
 def hash_password(password):
-    if not 15 <= len(password) <= 128:
-        raise AuthError('INVALID_PASSWORD', '新密码长度须为15–128个字符', 400)
+    if not 1 <= len(password) <= 128:
+        raise AuthError('INVALID_PASSWORD', '新密码长度须为1–128个字符', 400)
     try:
         raw = password.encode('utf-8')
     except UnicodeError:
