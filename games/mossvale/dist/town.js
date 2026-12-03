@@ -1,19 +1,26 @@
 (() => {
   'use strict';
 
-  const W = 24;
-  const H = 15;
+  const W = 38;
+  const H = 26;
   const WIDTH = 960;
   const HEIGHT = 580;
   const HALF_W = 24;
   const HALF_H = 12;
-  const ORIGIN = { x: H * HALF_W + 12, y: 63 };
+  const ORIGIN = { x: H * HALF_W + 24, y: 63 };
+  const WORLD_WIDTH = (W + H) * HALF_W + 48;
+  const WORLD_HEIGHT = (W + H) * HALF_H + 125;
+  const MIN_ZOOM = Math.max(WIDTH / WORLD_WIDTH, HEIGHT / WORLD_HEIGHT);
+  const HOME = { x: WIDTH / 2 + ORIGIN.x - (15 * HALF_W + 12), y: HEIGHT / 2 };
+  const ROAD_TOOL = '__road__', ERASE_ROAD_TOOL = '__remove_road__';
 
   const CATALOG = Object.freeze([
     { key: 'hall', name: '镇务所', category: '设施', size: 3, cost: 0, income: 20, beds: 2, fixed: true,
       description: '照料镇务，提供两张床位。' },
     { key: 'dorm', name: '林间宿舍', category: '民生', size: 2, cost: 220, income: 0, beds: 3,
       description: '增加 3 张床位，招募更多伙伴。' },
+    { key: 'inn', name: '苔谷旅店', category: '民生', size: 2, cost: 360, income: 24, beds: 4,
+      description: '提供 4 张旅店床位，自动接待寻找住处的伙伴。' },
     { key: 'market', name: '露天集市', category: '经营', size: 2, cost: 260, income: 38, beds: 0,
       description: '出售山谷特产，每日收入 38 金币。' },
     { key: 'farm', name: '方格农园', category: '经营', size: 3, cost: 180, income: 30, beds: 0,
@@ -68,17 +75,42 @@
   const northWoods = [4,4,4,3,2,2,2,1,1,1,2,2,2,2,3,3,2,2,2,1,0,0,0,2];
   const directions = [[1,0], [0,1], [-1,0], [0,-1]];
 
+  function riverBanks(y) {
+    const row = Math.max(0, Math.min(leftBank.length - 1, y));
+    const tail = y >= leftBank.length ? y - leftBank.length + 1 : 0;
+    const drift = y < 0 ? Math.floor(-y / 4) : 0;
+    return [leftBank[row] + drift - Math.min(5, Math.ceil(tail / 2)),
+      rightBank[row] + drift - Math.floor(tail / 2)];
+  }
+
   function terrainAt(x, y) {
     if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= W || y < 0 || y >= H) return null;
-    const river = x >= leftBank[y] && x <= rightBank[y];
-    if (y === 9) return river ? 'bridge' : 'path';
+    const [low, high] = riverBanks(y);
+    const river = x >= low && x <= high;
+    if (y === 9 || y === 20) return river ? 'bridge' : 'path';
     if (river) return 'water';
-    if ((x === 10 && y >= 7 && y <= 12) || (x === 9 && y >= 12) || (x === 6 && y === 8)) return 'path';
-    if (x < westWoods[y] || y < northWoods[x] || (x === 23 && y < 6)) return 'forest';
+    if ((x === 10 && y >= 7 && y <= 12) || (x === 9 && y >= 12 && x < low)
+      || (x === 6 && y === 8) || (x === 29 && y >= 4 && y <= 23)) return 'path';
+    if (x < (westWoods[y] ?? (y >= 24 ? 3 : 1)) || y < (northWoods[x] ?? (x >= 34 ? 4 : 2))
+      || (x === 23 && y < 6) || x >= W - 2 || y >= H - 2) return 'forest';
     return 'grass';
   }
 
-  function canPlace(buildings, key, x, y) {
+  function roadExists(roads, x, y) {
+    return Array.isArray(roads) ? roads.some(cell=>cell.x===x&&cell.y===y) :
+      x>=0&&x<W&&y>=0&&y<H&&roads.has(y * W + x);
+  }
+
+  function canPlaceRoad(roads=[], buildings=[], x, y) {
+    if (terrainAt(x,y) !== 'grass') return { ok:false, reason:'道路只能铺在空草地上。' };
+    if (roadExists(roads,x,y)) return { ok:false, reason:'这格已经铺过道路。' };
+    if (footprints(buildings).some(building=>occupied(building,x,y))) {
+      return { ok:false, reason:'不能在建筑下铺路。' };
+    }
+    return { ok:true, reason:'' };
+  }
+
+  function canPlace(buildings, key, x, y, roads=[]) {
     const item = items.get(key);
     if (!item || item.fixed) return { ok: false, reason: '这座建筑不能在这里施工。' };
     if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x + item.size > W || y + item.size > H) {
@@ -91,6 +123,7 @@
     }
     for (let row = y; row < y + item.size; row += 1) {
       for (let col = x; col < x + item.size; col += 1) {
+        if (roadExists(roads,col,row)) return { ok:false, reason:'请先移除占地内的自建道路。' };
         if (terrainAt(col, row) !== 'grass') return { ok: false, reason: '施工需要连续的空草地。' };
       }
     }
@@ -231,9 +264,8 @@
   function displayedTerrain(x, y) {
     const inside = terrainAt(x,y);
     if (inside) return inside;
-    const row = Math.max(0, Math.min(H - 1, y));
-    const drift = y < 0 ? Math.floor(-y / 4) : -Math.max(0,Math.floor((y-H+1)/4));
-    if (x >= leftBank[row]+drift && x <= rightBank[row]+drift) return 'water';
+    const [low, high] = riverBanks(y);
+    if (x >= low && x <= high) return 'water';
     if (y === 9 || (x === 9 && y >= H && y < H + 4)) return 'path';
     if (x < 0 && y > 7 && y < 12) return 'grass';
     return 'forest';
@@ -244,13 +276,29 @@
     surface(ctx, project, color, x + edges[direction][0], y + edges[direction][1], edges[direction][2], edges[direction][3]);
   }
 
+  function paintRoadCell(ctx, x, y, roads) {
+    const shades=groundColors.path;
+    const value=seed(x,y);
+    const color=shades[value%shades.length];
+    surface(ctx,project,color,x,y,1,1,0,color);
+    directions.forEach(([dx,dy],index)=>{
+      if (!['path','bridge'].includes(displayedTerrain(x+dx,y+dy)) &&
+          !roadExists(roads,x+dx,y+dy)) beach(ctx,x,y,index,'#bba46b',0,0.10);
+    });
+    const {x:px,y:py}=cellPosition(x,y);
+    for(let i=0;i<6;i+=1) {
+      const fleck=seed(x,y,i);
+      rect(ctx,i%2?'#f0d497':'#c8aa68',px-10+fleck%20,py-5+(fleck>>>5)%10,2+fleck%4,1);
+    }
+  }
+
   function paintGround(ctx) {
-    rect(ctx, '#49673e', 0,0,WIDTH,HEIGHT);
+    rect(ctx, '#49673e', 0,0,WORLD_WIDTH,WORLD_HEIGHT);
     const props = [];
-    for (let y = -27; y < 36; y += 1) {
-      for (let x = -24; x < 46; x += 1) {
+    for (let y = -27; y < H+24; y += 1) {
+      for (let x = -24; x < W+21; x += 1) {
         const point = cellPosition(x,y);
-        if (point.x < -50 || point.x > WIDTH+50 || point.y < -25 || point.y > HEIGHT+55) continue;
+        if (point.x < -50 || point.x > WORLD_WIDTH+50 || point.y < -25 || point.y > WORLD_HEIGHT+55) continue;
         const kind = displayedTerrain(x,y);
         const colors = groundColors[kind];
         const value = seed(x,y);
@@ -285,13 +333,7 @@
             rect(ctx,'#dfaf71',post.x-2,post.y-12,5,2);
           }
         } else if (kind === 'path') {
-          directions.forEach(([dx,dy], index) => {
-            if (!['path','bridge'].includes(displayedTerrain(x+dx,y+dy))) beach(ctx,x,y,index,'#bba46b',0,0.10);
-          });
-          for (let i = 0; i < 6; i += 1) {
-            const fleck = seed(x,y,i);
-            rect(ctx, i%2 ? '#f0d497' : '#c8aa68',px-10+fleck%20,py-5+(fleck>>>5)%10,2+fleck%4,1);
-          }
+          paintRoadCell(ctx,x,y,[]);
         } else {
           rect(ctx,'#819c4c',px-9,py+4,5,1);
           rect(ctx,'#b9ce72',px-4,py+2,2,2);
@@ -397,6 +439,7 @@
   const roofs = {
     hall: ['#e89c5b','#a14d39','#c96043','#7d4839','#f5b271'],
     dorm: ['#9dbb6c','#587340','#769957','#536940','#b5c484'],
+    inn: ['#c6afd5','#765789','#9b74ab','#62486f','#dbc1e3'],
     clinic: ['#8cceb0','#438477','#65ac97','#3d7165','#aed8b8'],
     market: ['#e7b06b','#a47443','#c98952','#775439','#f0ca86'],
     cafe: ['#eab665','#9e6c45','#c58b4e','#765638','#f0cb7c'],
@@ -584,6 +627,12 @@
         rect(ctx,'#e8ebc3',sign.x-7,sign.y-5,14,10);
         rect(ctx,'#6b9b74',sign.x-1,sign.y-4,3,8);
         rect(ctx,'#6b9b74',sign.x-4,sign.y-1,9,3);
+      } else if (item.key==='inn') {
+        const sign=p(0.98,0.24+bodyD,19);
+        rect(ctx,'#624c61',sign.x-8,sign.y-5,16,10);
+        rect(ctx,'#f9dba3',sign.x-6,sign.y-3,12,6);
+        rect(ctx,'#835b7e',sign.x-4,sign.y-2,2,4);
+        rect(ctx,'#835b7e',sign.x-2,sign.y,7,2);
       } else if (item.key==='workshop' || item.key==='restaurant') {
         block(ctx,p,shades.clay,2.04,0.53,0.28,0.28,24,wallH+6);
         block(ctx,p,shades.stone,2.01,0.50,0.34,0.34,3,wallH+30);
@@ -673,45 +722,57 @@
   const occupied = (building,x,y)=>x>=building.x&&x<building.x+building.size&&y>=building.y&&y<building.y+building.size;
   const cellKey = ({x,y})=>y*W+x;
 
-  function walkingSpace(sites) {
+  function walkingSpace(sites, obstacles=new Set()) {
     const result=new Set();
     for(let y=0;y<H;y+=1) for(let x=0;x<W;x+=1) {
-      if(['grass','path','bridge'].includes(terrainAt(x,y)) && !sites.some(b=>occupied(b,x,y))) result.add(y*W+x);
+      const key=y*W+x;
+      if(['grass','path','bridge'].includes(terrainAt(x,y)) && !obstacles.has(key) &&
+        !sites.some(b=>occupied(b,x,y))) result.add(key);
     }
     return result;
   }
 
-  function entrance(site, walkable) {
-    const middle=Math.floor(site.size/2);
-    for (const cell of [{x:site.x+middle,y:site.y+site.size},{x:site.x+site.size,y:site.y+middle},
-      {x:site.x-1,y:site.y+middle},{x:site.x+middle,y:site.y-1}]) {
-      if(terrainAt(cell.x,cell.y) && walkable.has(cellKey(cell))) return cell;
+  function entrances(site, walkable, roads) {
+    const middle=Math.floor(site.size/2), candidates=[];
+    for(let offset=0;offset<site.size;offset+=1) {
+      const i=(middle+offset)%site.size;
+      candidates.push({x:site.x+i,y:site.y+site.size},{x:site.x+site.size,y:site.y+i},
+        {x:site.x-1,y:site.y+i},{x:site.x+i,y:site.y-1});
     }
-    return null;
+    const road=cell=>Number(roadExists(roads,cell.x,cell.y)||terrainAt(cell.x,cell.y)==='path');
+    return candidates.filter(cell=>terrainAt(cell.x,cell.y)&&walkable.has(cellKey(cell)))
+      .sort((a,b)=>road(b)-road(a));
   }
 
-  function walkBetween(start,end,accessible) {
-    const queue=[start];
-    const trail=new Map([[cellKey(start),null]]);
-    const endKey=cellKey(end);
-    for(let index=0;index<queue.length;index+=1) {
-      const cell=queue[index], id=cellKey(cell);
+  function walkBetween(start,end,accessible,roads=new Set()) {
+    if(!terrainAt(start.x,start.y)||!terrainAt(end.x,end.y)||!accessible.has(cellKey(start))||!accessible.has(cellKey(end))) return [];
+    const trail=new Map(), startKey=cellKey(start), endKey=cellKey(end);
+    const distances=new Map([[startKey,0]]);
+    const distance=cell=>Math.abs(cell.x-end.x)+Math.abs(cell.y-end.y);
+    const queue=[{cell:start,cost:0,rank:distance(start)}];
+    while(queue.length) {
+      const {cell,cost}=queue.pop(), id=cellKey(cell);
+      if(cost!==distances.get(id)) continue;
       if(id===endKey) {
         const route=[cell];
-        let previous=trail.get(id);
-        while(previous) { route.push(previous); previous=trail.get(cellKey(previous)); }
+        for(let previous=trail.get(id);previous;previous=trail.get(cellKey(previous))) route.push(previous);
         return route.reverse();
       }
-      const next=directions.map(([dx,dy])=>({x:cell.x+dx,y:cell.y+dy}))
-        .sort((a,b)=>Number(terrainAt(b.x,b.y)==='path')-Number(terrainAt(a.x,a.y)==='path'));
-      for(const step of next) {
-        const key=cellKey(step);
-        if(!terrainAt(step.x,step.y)||!accessible.has(key)||trail.has(key)) continue;
-        trail.set(key,cell);
-        queue.push(step);
+      for(const [dx,dy] of directions) {
+        const next={x:cell.x+dx,y:cell.y+dy};
+        const kind=terrainAt(next.x,next.y), key=cellKey(next);
+        if(!kind||!accessible.has(key)) continue;
+        const estimate=cost+(kind==='path'||kind==='bridge'||roads.has(key)?1:1.45);
+        if(estimate>=(distances.get(key)??Infinity)) continue;
+        distances.set(key,estimate);trail.set(key,cell);
+        const rank=estimate+distance(next);
+        // Highest rank stays at the head, so pop() gets the cheapest candidate.
+        let lo=0,hi=queue.length;
+        while(lo<hi) { const mid=(lo+hi)>>1; if(queue[mid].rank>rank) lo=mid+1;else hi=mid; }
+        queue.splice(lo,0,{cell:next,cost:estimate,rank});
       }
     }
-    return [start];
+    return [];
   }
 
   const roleStops = {
@@ -722,48 +783,120 @@
   };
   const gathering = { square:{x:11,y:9}, gate:{x:2,y:9}, bridge:{x:20,y:9} };
   const companionStops = ['dorm','market','cafe','farm','training','weaponShop','armorShop','restaurant','research','spring'];
+  const stationaryLeg=(cell,activity,length=22)=>({from:cell,to:cell,length,activity});
+  const movingLegs=(path,length)=>path.slice(1).map((to,index)=>({from:path[index],to,length,activity:null}));
 
-  function planWalk(stops, accessible) {
-    const legs=[];
+  function sequence(legs) {
     let total=0;
-    function push(from,to,length,activity) {
-      legs.push({from,to,at:total,length,activity});
-      total+=length;
-    }
-    stops.forEach(({cell,activity},index)=>{
-      if(index===0) push(cell,cell,27,activity);
-      const next=stops[(index+1)%stops.length];
-      const path=walkBetween(cell,next.cell,accessible);
-      for(let i=1;i<path.length;i+=1) push(path[i-1],path[i],14,null);
-      if(path.length>1) push(path.at(-1),path.at(-1),22,next.activity);
-    });
-    return {legs,total};
+    return {legs:legs.map(leg=>{const at=total;total+=leg.length;return {...leg,at};}),total};
   }
 
-  function plansFor(sites, roster, recoveries, now, spriteFor, teamAway) {
-    const accessible=walkingSpace(sites);
-    const swatches=new Map();
-    for(const site of sites) {
-      const cell=entrance(site,accessible);
-      if(cell && !swatches.has(site.key)) swatches.set(site.key,cell);
+  function planWalk(stops, route, stride=14) {
+    const start=stops[0];
+    let current=start.cell;
+    const legs=[stationaryLeg(current,start.activity,27)];
+    for(const stop of [...stops.slice(1),start]) {
+      const path=route(current,stop.cell);
+      if(path.length<=1) continue; // A fenced-off destination cannot become a new starting point.
+      legs.push(...movingLegs(path,stride),stationaryLeg(stop.cell,stop.activity));
+      current=stop.cell;
     }
-    const at=key=>swatches.get(key)??gathering[key];
+    return sequence(legs);
+  }
+
+  function plansFor(sites, roster, recoveries, now, spriteFor, teamAway, roads, life, obstacles, ticks, previous) {
+    const accessible=walkingSpace(sites,obstacles);
+    const oldPlans=new Map(previous.map(plan=>[plan.id,plan]));
+    const oldPoses=new Map(currentActors(previous,ticks,true).map(actor=>[actor.id,actor]));
+    const cachedPaths=new Map();
+    const route=(a,b)=>{
+      const key=cellKey(a)*W*H+cellKey(b);
+      if(!cachedPaths.has(key)) cachedPaths.set(key,walkBetween(a,b,accessible,roads));
+      return cachedPaths.get(key);
+    };
+    const siteVersion=sites.map(site=>[site.key,site.x,site.y].join(':')).join('|')+'/'+[...roads].join(',');
+    const fallback=accessible.has(cellKey(gathering.square))?gathering.square:
+      {x:(accessible.values().next().value??0)%W,y:Math.floor((accessible.values().next().value??0)/W)};
     const profiles=globalThis.MossResidents?.profiles??[];
-    const members=roster.filter(member=>!teamAway.has(member.uid)).slice(0,9);
+    const members=roster.filter(member=>!teamAway.has(member.uid));
     const actors=profiles.map(profile=>({id:profile.id,speciesId:profile.speciesId,resident:true,
-      keys:roleStops[profile.id]??['market','hall','square']}))
+      keys:roleStops[profile.id]??['market','hall','square'],schedule:life[profile.id]}))
       .concat(members.map((member,index)=>{
-        const recovery=recoveries[member.uid];
-        const resting=recovery&&recovery.readyAt>now;
+        const recovery=recoveries[member.uid], resting=recovery&&recovery.readyAt>now;
+        const schedule=life[member.uid];
         const keys=resting?['clinic']:['dorm',companionStops[(index+1)%companionStops.length],
           companionStops[(index+3)%companionStops.length],'square','market'];
-        return {id:member.uid,speciesId:member.id,resident:false,resting,keys};
+        return {id:member.uid,speciesId:member.id,resident:false,resting,keys,schedule};
       }));
+    const allocated=new Set();
+    for(const actor of actors) {
+      const previousPlan=oldPlans.get(actor.id);
+      if(previousPlan?.stopCell&&accessible.has(cellKey(previousPlan.stopCell))) allocated.add(cellKey(previousPlan.stopCell));
+    }
+    function targets(key, schedule) {
+      const lodging=schedule&&['sleeping','seeking'].includes(schedule.phase);
+      const shopping=schedule?.phase==='shopping';
+      const targetX=lodging?schedule.innX:shopping?schedule.shopX:null;
+      const targetY=lodging?schedule.innY:shopping?schedule.shopY:null;
+      const matching=sites.filter(site=>site.key===key&&(!Number.isInteger(targetX)||
+        (site.x===targetX&&site.y===targetY)));
+      const cells=matching.flatMap(site=>entrances(site,accessible,roads));
+      const special=gathering[key];
+      if(special&&accessible.has(cellKey(special))) cells.push(special);
+      return cells;
+    }
     return actors.map((actor,index)=>{
-      let stops=actor.keys.flatMap(key=>at(key)?[{cell:at(key),activity:key}]:[]);
-      if(!stops.length) stops=[{cell:gathering.square,activity:'square'}];
-      const plan=planWalk(stops,accessible);
-      return {...actor,sprite:spriteFor(actor.speciesId),index,...plan};
+      const previousPlan=oldPlans.get(actor.id), old=oldPoses.get(actor.id), current=old?.cell;
+      const {schedule,resting}=actor;
+      const phase=resting?'recovering':schedule?.phase;
+      const activity=resting?'clinic':schedule?.activity;
+      const positionKey=[actor.speciesId,phase,activity,schedule?.innX,schedule?.innY,schedule?.shopX,schedule?.shopY,siteVersion].join('/');
+      if(previousPlan?.positionKey===positionKey) {
+        if(previousPlan.stopCell) allocated.add(cellKey(previousPlan.stopCell));
+        return previousPlan;
+      }
+      const base={...actor,resting:resting||phase==='recovering',sprite:spriteFor(actor.speciesId),index,positionKey};
+      if(phase&&(phase!=='idle'||activity)) {
+        const gate=targets('gate')[0]??fallback;
+        const exiting=phase==='departing'||phase==='away';
+        const start=current&&accessible.has(cellKey(current))&&!old.hidden ? current:phase==='returning'?gate:fallback;
+        if(phase==='away'&&!previousPlan) return {...base,linear:true,startTick:ticks,hideAt:0,stopCell:gate,
+          ...sequence([stationaryLeg(gate,'gate',1)])};
+        const local=targets(activity,schedule)
+          .sort((a,b)=>Number(allocated.has(cellKey(a)))-Number(allocated.has(cellKey(b))));
+        const options=exiting?[gate]:phase==='returning'?[fallback]:[...local,fallback];
+        let path=[start], stop=start;
+        for(const candidate of options) {
+          const found=route(start,candidate);
+          if(found.length) {path=found;stop=candidate;break;}
+        }
+        allocated.add(cellKey(stop));
+        // Fit long crossings into the life phase without making nearby steps unnaturally fast.
+        const available=Math.max(4,Math.floor(((schedule?.nextAt??now+12000)-now)/100));
+        const stride=Math.max(3,Math.min(12,Math.floor(available/Math.max(1,path.length-1))));
+        const legs=movingLegs(path,stride);
+        if(old?.worldCell&&!old.hidden&&current===start&&
+          Math.abs(old.worldCell.x-start.x)+Math.abs(old.worldCell.y-start.y)>.04) {
+          legs.unshift({from:old.worldCell,to:start,length:Math.max(2,Math.round(stride/2)),activity:null});
+        }
+        return {...base,linear:true,startTick:ticks,hideAt:phase==='away'?legs.reduce((sum,leg)=>sum+leg.length,0):Infinity,stopCell:stop,
+          ...sequence([...legs,stationaryLeg(stop,exiting?'gate':phase==='returning'?'square':activity,1)])};
+      }
+      const stops=actor.keys.flatMap(key=>{
+        const choices=targets(key);
+        const cell=choices[index%Math.max(1,Math.min(choices.length,3))];
+        return cell?[{cell,activity:key}]:[];
+      });
+      if(!stops.length) stops.push({cell:fallback,activity:'square'});
+      const planned=planWalk(stops,route);
+      if(current&&!old?.hidden&&accessible.has(cellKey(current))) {
+        const first=planned.legs[0].from,prefix=route(current,first);
+        if(prefix.length>1) {
+          const lead=movingLegs(prefix,12), transition=sequence([...lead,...planned.legs]);
+          return {...base,startTick:ticks,transition:lead.length*12,repeat:planned.total,...transition};
+        }
+      }
+      return {...base,index,startTick:previousPlan?ticks:0,offset:previousPlan?0:index*31,...planned};
     });
   }
 
@@ -845,25 +978,30 @@
     });
   }
 
-  function currentActors(actors,ticks) {
-    return actors.map(actor=>{
-      const position=(actor.index*31+ticks)%actor.total;
+  function currentActors(actors,ticks,includeHidden=false,snap=false) {
+    return actors.flatMap(actor=>{
+      const elapsed=snap&&actor.linear?actor.total-1:Math.max(0,ticks-(actor.startTick??0));
+      const hidden=elapsed>=(actor.hideAt??Infinity);
+      if(hidden&&!includeHidden) return [];
+      const transition=actor.transition??0;
+      const position=actor.linear?Math.min(elapsed,actor.total-1):elapsed<transition?elapsed:
+        transition+(elapsed-transition+(actor.offset??0))%(actor.repeat??actor.total);
       const legIndex=actor.legs.findIndex(entry=>position<entry.at+entry.length);
       const leg=actor.legs[legIndex];
       const t=(position-leg.at)/leg.length;
       const xx=leg.from.x+(leg.to.x-leg.from.x)*t;
       const yy=leg.from.y+(leg.to.y-leg.from.y)*t;
       const point=cellPosition(xx,yy);
-      const lane=(actor.index%3-1)*5;
+      const lane=(actor.index%5-2)*3;
       const moving=leg.from!==leg.to;
-      // A pause keeps the direction of arrival, including when the route loops.
       let facing=leg;
       for(let back=1;!moving&&back<actor.legs.length;back+=1) {
+        if(actor.linear&&legIndex-back<0) break;
         const seen=actor.legs[(legIndex-back+actor.legs.length)%actor.legs.length];
         if(seen.from!==seen.to){facing=seen;break;}
       }
-      return {...actor,x:point.x+lane,y:point.y+(actor.index%2)*2,activity:leg.activity,moving,
-        ...moveFacing(actor.speciesId,facing),pose:(ticks+actor.index*3)%WALK_PHASES};
+      return [{...actor,x:point.x+lane,y:point.y+(actor.index%2)*2,cell:unproject(point.x,point.y),worldCell:{x:xx,y:yy},hidden,
+        activity:leg.activity,moving,...moveFacing(actor.speciesId,facing),pose:(ticks+actor.index*3)%WALK_PHASES}];
     });
   }
 
@@ -894,7 +1032,7 @@
     ctx.font='bold 10px sans-serif';
     ctx.textAlign='center';
     const width=Math.max(20,Math.ceil(ctx.measureText(text).width)+11);
-    const center=Math.max(width/2+2,Math.min(WIDTH-width/2-2,actor.x));
+    const center=Math.max(width/2+2,Math.min(WORLD_WIDTH-width/2-2,actor.x));
     const top=actor.y-ACTOR_SIZE-20;
     rect(ctx,'#625136',center-width/2,top,width,17);
     rect(ctx,'#fff2cc',center-width/2+1,top+1,width-2,14);
@@ -902,6 +1040,10 @@
     rect(ctx,'#fff2cc',actor.x-1,top+14,3,4);
     ctx.fillStyle='#4e4836';
     ctx.fillText(text,center,top+11);
+  }
+
+  function footprintDepth(base,x) {
+    return base.y-Math.abs(x-base.x)*HALF_H/HALF_W;
   }
 
   function mark(ctx,x,y,size,allowed) {
@@ -926,20 +1068,25 @@
     canvas.height=HEIGHT;
     if(canvas.tabIndex<0) canvas.tabIndex=0;
     const ctx=canvas.getContext('2d');
-    const ground=makeCanvas(document,WIDTH,HEIGHT);
-    const scene=makeCanvas(document,WIDTH,HEIGHT);
+    const ground=makeCanvas(document,WORLD_WIDTH,WORLD_HEIGHT);
+    const roadOverlay=makeCanvas(document,WORLD_WIDTH,WORLD_HEIGHT);
+    const scene=makeCanvas(document,WORLD_WIDTH,WORLD_HEIGHT);
     const sceneCtx=scene.getContext('2d');
     sceneCtx.imageSmoothingEnabled=false;
     const props=paintGround(ground.getContext('2d')).map(prop=>{
       const point=project(prop.x,prop.y);
-      return {cell:prop,depth:point.y,draw:context=>context.drawImage(decorativeSprite(document,prop),point.x-34,point.y-65)};
+      return {cell:prop,depth:point.y,bounds:{left:point.x-34,right:point.x+34,top:point.y-65,bottom:point.y+6},
+        draw:context=>context.drawImage(decorativeSprite(document,prop),point.x-34,point.y-65)};
     });
     const world=globalThis.MossWorld;
     const sprites=new Map();
+    const obstacles=new Set(props.filter(({cell})=>cell.kind==='fountain').map(({cell})=>
+      cellKey({x:Math.floor(cell.x),y:Math.floor(cell.y)})));
     let buildings=initialBuildings, sites=footprints(buildings), roster=[], recoveries={}, teamAway=new Set();
+    let roads=new Set(), life=Object.create(null), roadsVersion='', buildingsVersion='';
     let now=Date.now(), day=1, wins=0, planSignature='';
     let stage=[], buildingHits=[], plans=[], actors=[], grid=false, selected=null, cursor=null, highlighted=null;
-    let zoom=1, anchor={x:440,y:285}, ticks=0, lastFrame=null, frameId, drag=null, moved=false;
+    let zoom=1, anchor={...HOME}, ticks=0, lastFrame=null, frameId, drag=null, moved=false;
     let alive=true, sceneChat=null, nextChat=41;
     const pairCounts=new Map();
     const reduceMotion=view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -961,9 +1108,21 @@
       return sprites.get(id);
     }
 
+    function paintPlayerRoads() {
+      const ctx=roadOverlay.getContext('2d');
+      ctx.clearRect(0,0,WORLD_WIDTH,WORLD_HEIGHT);
+      const repaint=new Set(roads);
+      for(const key of roads) {
+        const x=key%W,y=Math.floor(key/W);
+        for(const [dx,dy] of directions) if(terrainAt(x+dx,y+dy)==='path') repaint.add((y+dy)*W+x+dx);
+      }
+      for(const key of repaint) paintRoadCell(ctx,key%W,Math.floor(key/W),roads);
+    }
+
     function layoutStage() {
       sites=footprints(buildings);
-      stage=props.filter(prop=>!sites.some(b=>occupied(b,prop.cell.x,prop.cell.y)));
+      stage=props.filter(({cell})=>!roadExists(roads,Math.floor(cell.x),Math.floor(cell.y))&&
+        !sites.some(b=>occupied(b,cell.x,cell.y)));
       buildingHits=[];
       for(const building of sites) {
         const sprite=buildingSprite(document,building.key,building.level);
@@ -971,20 +1130,35 @@
         const base=project(building.x+building.size,building.y+building.size);
         const left=point.x-sprite.origin.x;
         const top=point.y-sprite.origin.y;
-        const depth=base.y-6;
-        stage.push({depth,draw:context=>context.drawImage(sprite.canvas,left,top)});
-        buildingHits.push({building,left,top,sprite,depth});
+        const {x:minX,y:minY,w,h}=sprite.bounds;
+        const maxX=minX+w;
+        // A diagonal footprint has no single foreground depth. Use narrow strips so
+        // actors beside a side wall stay in front of it while the actual rear stays behind.
+        for(let col=minX;col<maxX;col+=8) {
+          const width=Math.min(8,maxX-col);
+          const bounds={left:left+col,right:left+col+width,top:top+minY,bottom:top+minY+h};
+          stage.push({depth:footprintDepth(base,left+col+width/2)-.5,bounds,
+            draw:context=>context.drawImage(sprite.canvas,col,minY,width,h,left+col,top+minY,width,h)});
+        }
+        buildingHits.push({building,left,top,sprite,base});
       }
       stage.sort((a,b)=>a.depth-b.depth);
-      buildingHits.sort((a,b)=>b.depth-a.depth);
     }
 
     function updatePlans() {
-      const signature=[day,sites.map(b=>`${b.key}:${b.x}:${b.y}`).join('|'),
-        roster.map(member=>`${member.uid}:${member.id}:${Boolean(recoveries[member.uid]?.readyAt>now)}:${teamAway.has(member.uid)}`).join('|')].join('/');
+      const localStates=(globalThis.MossResidents?.profiles??[]).map(({id})=>{
+        const entry=life[id];
+        return [id,entry?.phase,entry?.activity,entry?.innX,entry?.innY,entry?.shopX,entry?.shopY].join(':');
+      }).join('|');
+      const signature=[buildingsVersion,roadsVersion,localStates,
+        roster.map(({uid,id})=>{
+          const entry=life[uid];
+          return [uid,id,Boolean(recoveries[uid]?.readyAt>now),teamAway.has(uid),
+            entry?.phase,entry?.activity,entry?.innX,entry?.innY,entry?.shopX,entry?.shopY].join(':');
+        }).join('|')].join('/');
       if(signature===planSignature) return;
       planSignature=signature;
-      plans=plansFor(sites,roster,recoveries,now,spriteFor,teamAway);
+      plans=plansFor(sites,roster,recoveries,now,spriteFor,teamAway,roads,life,obstacles,ticks,plans);
     }
 
     function selectChat() {
@@ -1006,20 +1180,26 @@
 
     function camera() {
       const width=WIDTH/zoom, height=HEIGHT/zoom;
-      return {x:Math.max(0,Math.min(WIDTH-width,anchor.x-width/2)),
-        y:Math.max(0,Math.min(HEIGHT-height,anchor.y-height/2)),width,height};
+      return {x:Math.max(0,Math.min(WORLD_WIDTH-width,anchor.x-width/2)),
+        y:Math.max(0,Math.min(WORLD_HEIGHT-height,anchor.y-height/2)),width,height};
     }
 
     function render() {
-      sceneCtx.drawImage(ground,0,0);
+      const frame=camera();
+      // Only repaint the camera's region, retaining full world coordinates for depth and hit tests.
+      const sx=Math.floor(frame.x),sy=Math.floor(frame.y),sw=Math.ceil(frame.width)+2,sh=Math.ceil(frame.height)+2;
+      sceneCtx.drawImage(ground,sx,sy,sw,sh,sx,sy,sw,sh);
+      if(roads.size) sceneCtx.drawImage(roadOverlay,sx,sy,sw,sh,sx,sy,sw,sh);
       if(grid) paintGrid(sceneCtx);
-      actors=currentActors(plans,ticks);
-      const depth=stage.concat(actors.map(actor=>({depth:actor.y,draw:context=>drawActor(context,actor)})));
+      actors=currentActors(plans,ticks,false,reduceMotion);
+      const visible=({bounds})=>bounds.right>=sx&&bounds.left<sx+sw&&bounds.bottom>=sy&&bounds.top<sy+sh;
+      const depth=stage.filter(visible).concat(actors.filter(actor=>actor.x>=sx-25&&actor.x<sx+sw+25&&
+        actor.y>=sy-5&&actor.y<sy+sh+40).map(actor=>({depth:actor.y,draw:context=>drawActor(context,actor)})));
       depth.sort((a,b)=>a.depth-b.depth);
       for(const object of depth) object.draw(sceneCtx);
       if(cursor) {
         if(selected&&items.has(selected)) {
-          const item=items.get(selected), allowed=canPlace(buildings,selected,cursor.x,cursor.y).ok;
+          const item=items.get(selected), allowed=canPlace(buildings,selected,cursor.x,cursor.y,roads).ok;
           if(allowed) {
             const point=project(cursor.x,cursor.y), sprite=buildingSprite(document,selected);
             sceneCtx.save();
@@ -1028,6 +1208,11 @@
             sceneCtx.restore();
           }
           mark(sceneCtx,cursor.x,cursor.y,item.size,allowed);
+        } else if(selected===ROAD_TOOL||selected===ERASE_ROAD_TOOL) {
+          const allowed=selected===ROAD_TOOL?canPlaceRoad(roads,buildings,cursor.x,cursor.y).ok:
+            roadExists(roads,cursor.x,cursor.y);
+          if(allowed&&selected===ROAD_TOOL) paintRoadCell(sceneCtx,cursor.x,cursor.y,roads);
+          mark(sceneCtx,cursor.x,cursor.y,1,allowed);
         } else if(!highlighted) mark(sceneCtx,cursor.x,cursor.y,1,true);
       }
       if(sceneChat&&ticks-sceneChat.start>=38) sceneChat=null;
@@ -1038,18 +1223,39 @@
         const text=lineText.length>12?`${lineText.slice(0,12).join('')}…`:entry.text;
         if(entry.residentId!==highlighted) bubble(sceneCtx,actors.find(actor=>actor.id===entry.residentId),text);
       }
-      if(highlighted&&!selected) {
-        const actor=actors.find(entity=>entity.id===highlighted);
-        const place=items.get(actor?.activity);
-        bubble(sceneCtx,actor,actor?.resting?'休养中':place?.name??'···');
+      if(!selected) {
+        // Brief staggered bubbles keep the town readable even with many companions.
+        let shown=0;
+        for(const actor of actors) {
+          if(actor.id===highlighted||actor.x<sx||actor.x>sx+sw||actor.y<sy||actor.y>sy+sh) continue;
+          const line=life[actor.id]?.line, phase=life[actor.id]?.phase;
+          if(!line||phase==='away'||(ticks+actor.index*31)%145>=24) continue;
+          const glyphs=Array.from(line);
+          bubble(sceneCtx,actor,glyphs.length>15?glyphs.slice(0,14).join('')+'…':line);
+          if(++shown>=3) break;
+        }
+        if(highlighted) {
+          const actor=actors.find(entity=>entity.id===highlighted);
+          const place=items.get(actor?.activity), line=life[highlighted]?.line;
+          bubble(sceneCtx,actor,actor?.resting?'休养中':line||place?.name||'···');
+        }
       }
-      const frame=camera();
       ctx.imageSmoothingEnabled=false;
       ctx.drawImage(scene,frame.x,frame.y,frame.width,frame.height,0,0,WIDTH,HEIGHT);
     }
 
     function update(config) {
-      if(config.buildings) { buildings=config.buildings; layoutStage(); }
+      let changeStage=false;
+      if(config.buildings) {
+        const next=config.buildings.map(b=>[b.key,b.x,b.y,b.level??1].join(':')).join('|');
+        if(next!==buildingsVersion) {buildingsVersion=next;buildings=config.buildings;changeStage=true;}
+      }
+      if(config.roads) {
+        const valid=config.roads.filter(cell=>terrainAt(cell.x,cell.y)==='grass');
+        const next=new Set(valid.map(cellKey)), signature=[...next].sort((a,b)=>a-b).join(',');
+        if(signature!==roadsVersion) {roads=next;roadsVersion=signature;paintPlayerRoads();changeStage=true;}
+      }
+      if(changeStage) layoutStage();
       grid=config.grid??grid;
       roster=config.roster??roster;
       recoveries=config.recoveries??recoveries;
@@ -1057,6 +1263,7 @@
       day=config.day??day;
       wins=config.wins??wins;
       if(config.awayUids) teamAway=new Set(config.awayUids);
+      life=config.life??life;
       if('selected' in config) {
         selected=typeof config.selected==='object'?config.selected?.key??null:config.selected;
         if(selected) setHighlight(null);
@@ -1066,9 +1273,21 @@
     }
 
     function setZoom(next) {
-      if(Number.isFinite(next)) zoom=Math.max(1,Math.min(1.75,next));
+      if(Number.isFinite(next)) zoom=Math.max(MIN_ZOOM,Math.min(1.75,next));
       render();
       return zoom;
+    }
+
+    function resetCamera() {
+      anchor={...HOME};
+      return setZoom(1);
+    }
+
+    function focusCell(x,y) {
+      if(!terrainAt(x,y)) return false;
+      anchor=cellPosition(x,y);
+      render();
+      return true;
     }
 
     function projectedCell(x,y) {
@@ -1084,8 +1303,11 @@
 
     function actorAt(point) {
       if(selected) return null;
-      return actors.findLast(actor=>(actor.resident?options.onResident:options.onCompanion) &&
-        Math.abs(point.x-actor.x)<ACTOR_SIZE/2 && point.y>=actor.y-ACTOR_SIZE && point.y<=actor.y+4)??null;
+      const behind=buildingHitsAt(point);
+      return actors.filter(actor=>(actor.resident?options.onResident:options.onCompanion) &&
+        Math.abs(point.x-actor.x)<ACTOR_SIZE/2 && point.y>=actor.y-ACTOR_SIZE && point.y<=actor.y+4 &&
+        !behind.some(hit=>footprintDepth(hit.base,point.x)>actor.y))
+        .sort((a,b)=>b.y-a.y)[0]??null;
     }
 
     function interact(actor) {
@@ -1109,13 +1331,17 @@
       if(cursor) options.onHover?.(cursor.x,cursor.y);
     }
 
+    function buildingHitsAt(point) {
+      return buildingHits.filter(({left,top,sprite})=>{
+        const x=Math.floor(point.x-left), y=Math.floor(point.y-top);
+        return x>=0 && x<sprite.canvas.width && y>=0 && y<sprite.canvas.height
+          && sprite.pixels[(y*sprite.canvas.width+x)*4+3]>100;
+      });
+    }
+
     function targetCell(point) {
       if(!selected) {
-        const hit=buildingHits.find(({left,top,sprite})=>{
-          const x=Math.floor(point.x-left), y=Math.floor(point.y-top);
-          return x>=0 && x<sprite.canvas.width && y>=0 && y<sprite.canvas.height
-            && sprite.pixels[(y*sprite.canvas.width+x)*4+3]>100;
-        });
+        const hit=buildingHitsAt(point).sort((a,b)=>footprintDepth(b.base,point.x)-footprintDepth(a.base,point.x))[0];
         if(hit) return {x:hit.building.x,y:hit.building.y};
       }
       return unproject(point.x,point.y);
@@ -1123,7 +1349,7 @@
 
     function onDown(event) {
       moved=false;
-      if(zoom<=1 || event.button!==0) return;
+      if(event.button!==0) return;
       const frame=camera();
       drag={id:event.pointerId,startX:event.clientX,startY:event.clientY,
         centerX:frame.x+frame.width/2,centerY:frame.y+frame.height/2};
@@ -1205,7 +1431,7 @@
       ['pointerleave',onLeave],['click',onClick],['keydown',onKey],['blur',onLeave]];
     events.forEach(([event,handler])=>canvas.addEventListener(event,handler));
     if(!reduceMotion&&view?.requestAnimationFrame) frameId=view.requestAnimationFrame(animate);
-    return {update,setZoom,cellPosition:projectedCell,destroy(){
+    return {update,setZoom,resetCamera,focusCell,cellPosition:projectedCell,destroy(){
       alive=false;
       canvas.style.cursor='';
       if(frameId!==undefined) view.cancelAnimationFrame(frameId);
@@ -1213,6 +1439,6 @@
     }};
   }
 
-  window.MossTown=Object.freeze({CATALOG,LAYOUT_RULES,W,H,WIDTH,HEIGHT,initialBuildings,
-    terrainAt,canPlace,layoutBonuses,cellPosition,createMap,drawIcon});
+  window.MossTown=Object.freeze({CATALOG,LAYOUT_RULES,W,H,WIDTH,HEIGHT,MIN_ZOOM,initialBuildings,
+    terrainAt,canPlace,canPlaceRoad,layoutBonuses,cellPosition,createMap,drawIcon});
 })();

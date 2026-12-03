@@ -17,6 +17,23 @@
   };
   const STAT_KEYS = ["hp", "attack", "defense", "specialAttack", "specialDefense", "speed"];
   const MAX_IDLE_ATTEMPTS = 5000;
+  const ROAD_COST = 6;
+  const LIFE_STEP_LIMIT = 32; // distinguish bounded offline catch-up from route settlement
+  const LIFE_PHASES = new Set(["idle", "departing", "away", "returning", "shopping",
+    "seeking", "sleeping", "homeless", "recovering"]);
+  const SHOP_ITEMS = [
+    ["market", "树果", 5], ["cafe", "热饮", 8], ["restaurant", "便当", 10],
+    ["workshop", "修好的行囊", 9], ["weaponShop", "爪套保养", 12],
+    ["armorShop", "护具保养", 12], ["farm", "新鲜果子", 4], ["spring", "温泉入场券", 10]
+  ];
+  const NO_BED_LINES = [
+    "旅店没空床？行吧，借我个门槛，我先眯一会儿。",
+    "打完怪回来，居然连枕头都要排队。",
+    "我就问一句，屋顶算床位吗？",
+    "今晚又睡外面。要是下雨，我可要来敲门。",
+    "金币是赚到了，怎么买不到一张空床呢？",
+    "再开一间旅店吧，我保证不打呼噜……大概。"
+  ];
   const BUILDING_GATES = { weaponShop: 2, armorShop: 2, restaurant: 2, spring: 3, research: 2 };
   const RESEARCH = [
     { id: "field-notes", name: "野外笔记", description: "整理巡护记录，所有战斗经验增加 10%。", stars: 1, cost: 180, materialCost: 3 },
@@ -71,6 +88,8 @@
     const routeById = new Map(ROUTES.map((route) => [route.id, route]));
     const catalog = new Map(town.CATALOG.map((building) => [building.key, building]));
     const regions = new Map(world.regions.map((region) => [region.id, region]));
+    const locals = globalThis.MossResidents?.profiles ?? [];
+    const localIndexes = new Map(locals.map((profile,index) => [profile.id,index+1]));
     const habitatByRegion = new Map(world.regions.map((region) => [
       region.id, world.species.filter((species) => species.habitats.includes(region.id))
     ]));
@@ -117,6 +136,9 @@
 
     function newState() {
       const roster = world.starterIds.slice(0, 2).map((id, index) => makeUnit(id, `p${index + 1}`, 3));
+      const idle = newIdleFields();
+      const townsfolk = Object.fromEntries(locals.map((profile,index) =>
+        [profile.id,makeUnit(profile.speciesId,profile.id,4+index%3)]));
       return {
         version: VERSION,
         day: 1,
@@ -128,14 +150,72 @@
         events: [{ day: 1, text: "苔谷镇开张了，两位伙伴已在宿舍安顿下来。" }],
         wins: 0,
         battle: null,
-        ...newIdleFields(),
+        ...idle,
         ...newAdventureFields(),
+        roads: [],
+        locals: townsfolk,
+        life: Object.fromEntries([...roster,...Object.values(townsfolk)].map((unit) => [unit.uid, newLife(unit, idle.clockAt)])),
         town: { research: [], claimedGoals: [], materials: 0 }
       };
     }
 
     function naturalNumber(value, minimum = 0) {
       return Number.isSafeInteger(value) && value >= minimum;
+    }
+
+    function lifeIndex(unit) {
+      return localIndexes.get(unit.uid) ?? Number(unit.uid.slice(1));
+    }
+
+    function newLife(unit, at) {
+      return { phase: "idle", activity: null, line: "", gold: 0,
+        nextAt: at + (localIndexes.has(unit.uid) ? 100000+lifeIndex(unit)*14000 : 55000+lifeIndex(unit)%11*1400),
+        cycle: 0, wins: 0, earned: 0, spent: 0, hpPercent: 100, innX: null, innY: null };
+    }
+
+    function attachTownLife(saved) {
+      const keys = new Set();
+      const roads = (Array.isArray(saved.roads) ? saved.roads : []).filter((road) => {
+        if (!naturalNumber(road?.x) || !naturalNumber(road.y) || road.x >= town.W || road.y >= town.H) return false;
+        const tag = `${road.x},${road.y}`;
+        if (keys.has(tag)) return false;
+        keys.add(tag);
+        return true;
+      }).map(({x,y}) => ({x,y}));
+      const start = Math.max(saved.clockAt, readClock());
+      const townsfolk = Object.fromEntries(locals.map((profile,index) => {
+        const old=saved.locals?.[profile.id];
+        const level=naturalNumber(old?.level,1) && old.id===profile.speciesId ? Math.min(LEVEL_LIMIT,old.level) : 4+index%3;
+        const unit=makeUnit(profile.speciesId,profile.id,level);
+        if (naturalNumber(old?.xp)) unit.xp=Math.min(old.xp,xpToNext(level)-1);
+        return [profile.id,unit];
+      }));
+      const life = Object.fromEntries([...saved.roster,...Object.values(townsfolk)].map((unit) => {
+        const base = newLife(unit, start);
+        const row = saved.life?.[unit.uid];
+        if (!row || !LIFE_PHASES.has(row.phase) || !naturalNumber(row.nextAt, 1)) return [unit.uid, base];
+        const restored = { ...base, phase: row.phase, nextAt: row.nextAt, paused: row.paused === true,
+          activity: typeof row.activity === "string" && (catalog.has(row.activity) || ["gate","square"].includes(row.activity)) ? row.activity : null,
+          line: typeof row.line === "string" ? row.line.slice(0, 180) : "" };
+        for (const key of ["gold","cycle","wins","earned","spent","hpPercent"]) {
+          if (naturalNumber(row[key])) restored[key] = Math.min(row[key], key === "hpPercent" ? 100 : 1000000000);
+        }
+        for (const key of ["innX","innY","shopX","shopY"]) if (naturalNumber(row[key])) restored[key] = row[key];
+        const battle = row.lastBattle;
+        if (battle && knownSpecies(battle.enemyId) && naturalNumber(battle.at)
+          && naturalNumber(battle.gold) && naturalNumber(battle.xp)) {
+          restored.lastBattle = { enemyId: battle.enemyId, at: battle.at,
+            gold: battle.gold, xp: battle.xp, won: battle.won === true };
+        }
+        const purchase = row.lastPurchase;
+        if (purchase && SHOP_ITEMS.some(([key]) => key === purchase.shop)
+          && typeof purchase.item === "string" && naturalNumber(purchase.price) && naturalNumber(purchase.at)) {
+          restored.lastPurchase = { shop: purchase.shop, item: purchase.item.slice(0, 32),
+            price: purchase.price, at: purchase.at };
+        }
+        return [unit.uid, restored];
+      }));
+      return { ...saved, roads, life, locals:townsfolk };
     }
 
     function knownSpecies(id) {
@@ -274,7 +354,8 @@
       if (rosterIds.size !== saved.roster.length || !Array.isArray(saved.team)
         || saved.team.length > TEAM_LIMIT || new Set(saved.team).size !== saved.team.length
         || !saved.team.every((uid) => rosterIds.has(uid)) || !validBattle(saved.battle, rosterIds)) return null;
-      return validIdle(saved, rosterIds) ? attachAdventureFields(saved, rosterIds) : null;
+      const restored = validIdle(saved, rosterIds) ? attachAdventureFields(saved, rosterIds) : null;
+      return restored ? attachTownLife(restored) : null;
     }
 
     function readStorage(key) {
@@ -290,6 +371,9 @@
     if (!state) {
       state = (savedPayload === null ? LEGACY_SAVE_KEYS.map((key) => migrateLegacy(readStorage(key))).find(Boolean) : null) ?? newState();
       save();
+    } else if (savedPayload) {
+      const existing = JSON.parse(savedPayload);
+      if (!existing.life || !existing.locals || !existing.roads) save();
     }
 
     function save() {
@@ -428,6 +512,57 @@
         beds: Math.floor((entry.beds ?? 0) * (1 + (level - 1) * 0.5)),
         ready: !reason, reason
       };
+    }
+
+    function demolitionStatus(x,y) {
+      if (!Number.isInteger(x) || !Number.isInteger(y)) return {available:false, reason:"请选择一座设施。", refund:0};
+      const status = buildingStatus(x,y);
+      if (!status) return {available:false, reason:"这里没有设施可拆。", refund:0};
+      const rule = catalog.get(status.key);
+      if (rule.fixed) return { ...status, available:false, reason:"镇务所是固定设施，不能拆除。", refund:0 };
+      let invested = rule.cost;
+      for (let level=1;level<status.level;level++) invested += Math.round(Math.max(160, rule.cost) * (0.7 + level * 0.45));
+      return { ...status, available:true, reason:"", refund:Math.floor(invested * 0.4) };
+    }
+
+    function demolishBuilding(x,y) {
+      settle();
+      if (battleIsActive()) return townOnlyFailure();
+      const target = demolitionStatus(x,y);
+      if (!target.available) return failure(target.reason);
+      const index = state.buildings.findIndex((building) => building.x === target.x && building.y === target.y);
+      state.buildings.splice(index,1);
+      state.gold += target.refund;
+      for (const [uid,row] of Object.entries(state.life)) {
+        if (["sleeping","seeking"].includes(row.phase) && row.innX === target.x && row.innY === target.y) {
+          seekLodging(uid,row,state.clockAt);
+        } else if (row.phase === "shopping" && row.shopX === target.x && row.shopY === target.y) {
+          chooseShop(uid,row,state.clockAt);
+        }
+      }
+      record(`${catalog.get(target.key).name}已拆除，退回 ${target.refund} 金币。`);
+      return completed({refund:target.refund, building:target});
+    }
+
+    function placeRoad(x,y) {
+      settle();
+      if (battleIsActive()) return townOnlyFailure();
+      if (!Number.isInteger(x) || !Number.isInteger(y)) return failure("请选择地图上的格子。");
+      const result = town.canPlaceRoad(state.roads,state.buildings,x,y);
+      if (!result.ok) return result;
+      if (state.gold < ROAD_COST) return failure(`铺路需要 ${ROAD_COST} 金币。`);
+      state.gold -= ROAD_COST;
+      state.roads.push({x,y});
+      return completed({road:{x,y},cost:ROAD_COST});
+    }
+
+    function removeRoad(x,y) {
+      settle();
+      if (battleIsActive()) return townOnlyFailure();
+      const index = state.roads.findIndex((road) => road.x === x && road.y === y);
+      if (index < 0) return failure("这里只能铲除玩家铺设的道路。");
+      const [road] = state.roads.splice(index,1);
+      return completed({road});
     }
 
     function upgradeBuilding(x, y) {
@@ -662,6 +797,7 @@
         startedAt: state.clockAt,
         nextRewardAt: state.clockAt + status.remainingMs
       };
+      reserveTownLife(party,state.clockAt);
       record(`队伍出发，开始执行「${route.name}」。`);
       return completed({ expedition: state.expedition });
     }
@@ -862,6 +998,223 @@
       report.pending = expedition.nextRewardAt <= time;
     }
 
+    function setLifePhase(row, phase, activity, line, at, duration) {
+      Object.assign(row,{phase,activity,line,nextAt:at+duration});
+    }
+
+    function lifeUnit(uid) {
+      return state.locals[uid] ?? state.roster.find((unit) => unit.uid === uid);
+    }
+
+    function lifeBeds() {
+      return state.buildings.flatMap((building) => {
+        const entry = catalog.get(building.key);
+        const beds = Math.floor((entry.beds ?? 0) * (1 + ((building.level ?? 1) - 1) * 0.5));
+        return beds ? [{ ...building,beds }] : [];
+      }).sort((a,b) => Number(b.key === "inn") - Number(a.key === "inn"));
+    }
+
+    function bedOccupants(rows,bed,except) {
+      return Object.entries(rows).filter(([uid,entry]) => uid !== except && !entry.paused
+        && ["seeking","sleeping"].includes(entry.phase) && entry.innX === bed.x && entry.innY === bed.y).length;
+    }
+
+    function availableBed(uid) {
+      return lifeBeds().find((bed) => bedOccupants(state.life,bed,uid) < bed.beds);
+    }
+
+    function seekLodging(uid,row,at,complain=true) {
+      const bed = availableBed(uid);
+      row.innX = bed?.x ?? null;
+      row.innY = bed?.y ?? null;
+      if (bed) {
+        setLifePhase(row,"seeking",bed.key,bed.key === "inn" ? "回旅店睡一觉，明天再出发。" : "终于有张床了，腿都走酸了。",at,12000);
+        return true;
+      }
+      if (complain) {
+        const index = (lifeIndex(lifeUnit(uid)) + row.cycle * 3) % NO_BED_LINES.length;
+        const line = NO_BED_LINES[index];
+        setLifePhase(row,"homeless","square",line,at,27000);
+        record(`${speciesOf(lifeUnit(uid)).name}：「${line}」`);
+      }
+      return false;
+    }
+
+    function chooseShop(uid,row,at) {
+      const choices = SHOP_ITEMS.flatMap(([key,item,price]) => {
+        if (row.gold < price) return [];
+        const shop = state.buildings.find((building) => building.key === key);
+        return shop ? [{...shop,item,price}] : [];
+      });
+      const choice = choices[(lifeIndex(lifeUnit(uid)) + row.cycle) % (choices.length || 1)];
+      row.shopX = choice?.x ?? null;
+      row.shopY = choice?.y ?? null;
+      if (choice) setLifePhase(row,"shopping",choice.key,`先去买${choice.item}，这是我自己打怪赚的！`,at,18000);
+      else seekLodging(uid,row,at);
+    }
+
+    function soloBattle(unit,row,at) {
+      const seed = lifeIndex(unit) * 1409 + row.cycle * 229 + unit.id * 617;
+      const oldRandomSource = randomSource;
+      randomSource = randomSequence(seed);
+      try {
+        const region = [...world.regions].reverse().find((zone) => zone.minLevel <= unit.level - 2) ?? world.regions[0];
+        const level = Math.max(region.minLevel,Math.min(region.maxLevel,unit.level - 2));
+        const choices = habitatByRegion.get(region.id);
+        const pool = choices.filter((species) => MARKET_TIERS[species.tier].minLevel <= level + 1);
+        const wilds = pool.length ? pool : choices;
+        const enemy = combatant({id:wilds[Math.floor(roll()*wilds.length)].id,level});
+        const ally = combatant(unit);
+        ally.hp = Math.max(1,Math.round(ally.maxHp * Math.max(45,row.hpPercent) / 100));
+        const battle = {personal:true,at,regionId:region.id,enemy,party:[ally],activeUid:ally.uid,turn:1,log:[]};
+        applyEntry(battle,ally,enemy);
+        applyEntry(battle,enemy,ally);
+        for (let step=0;step<32 && ally.hp && enemy.hp;step++) {
+          const faster = stat(ally,"speed") >= stat(enemy,"speed") ? ally : enemy;
+          const slower = faster === ally ? enemy : ally;
+          hit(battle,faster,slower,bestMove(faster,slower));
+          if (faster.hp && slower.hp) hit(battle,slower,faster,bestMove(slower,faster));
+          statusDamage(battle,ally);
+          statusDamage(battle,enemy);
+          battle.turn++;
+        }
+        const won = !enemy.hp && ally.hp > 0;
+        const gold = won ? 10 + Math.min(12,level) : 0;
+        const xp = grantXP(unit,won ? 12 + Math.min(24, Math.floor(level * 1.5)) : 3,LEVEL_LIMIT);
+        row.hpPercent = Math.max(10,Math.round(100 * ally.hp / ally.maxHp));
+        return {enemyId:enemy.id,at,won,gold,xp};
+      } finally { randomSource = oldRandomSource; }
+    }
+
+    function proceedLife(unit,row,at,report) {
+      const uid=unit.uid;
+      switch (row.phase) {
+        case "idle":
+        case "recovering":
+          row.cycle++;
+          row.innX = row.innY = row.shopX = row.shopY = null;
+          setLifePhase(row,"departing","gate","出门活动一下，顺便赚点零花钱。",at,15000);
+          break;
+        case "departing":
+          setLifePhase(row,"away","gate","正在城外和野生宝可梦交手。",at,28000+(lifeIndex(unit)%5)*3500);
+          break;
+        case "away": {
+          const previousLevel=unit.level;
+          const fight = soloBattle(unit,row,at);
+          row.lastBattle = fight;
+          if (unit.level > previousLevel) record(`${speciesOf(unit).name}在镇外历练后升到了 Lv.${unit.level}。`);
+          row.gold += fight.gold;
+          row.earned += fight.gold;
+          if (fight.won) row.wins++;
+          const name = world.byId[fight.enemyId].name;
+          const line = fight.won ? `打赢了${name}，赚了 ${fight.gold} 金币！` : `没打过${name}，我先回去歇会儿。`;
+          setLifePhase(row,"returning","gate",line,at,15000);
+          break;
+        }
+        case "returning":
+          chooseShop(uid,row,at);
+          break;
+        case "shopping": {
+          const offer = SHOP_ITEMS.find(([type]) => row.activity === type);
+          const shop = offer && state.buildings.some((building) => building.key === offer[0]
+            && building.x === row.shopX && building.y === row.shopY);
+          if (shop && row.gold >= offer[2]) {
+            const [key,item,price] = offer;
+            row.gold -= price;
+            row.spent += price;
+            row.lastPurchase = {shop:key,item,price,at};
+            report.commerceGold += price;
+            record(`${speciesOf(unit).name}在${catalog.get(key).name}买了${item}，花费 ${price} 金币。`);
+          }
+          seekLodging(uid,row,at);
+          break;
+        }
+        case "seeking": {
+          const bed = lifeBeds().find((building) => building.x === row.innX && building.y === row.innY);
+          if (bed) setLifePhase(row,"sleeping",bed.key,"别叫我，梦里还有三盘树果。",at,45000);
+          else seekLodging(uid,row,at);
+          break;
+        }
+        case "sleeping":
+          row.hpPercent=100;
+          row.innX=row.innY=null;
+          setLifePhase(row,"idle",null,"睡饱啦，今天又有精神了。",at,24000+lifeIndex(unit)%7*1500);
+          break;
+        case "homeless":
+          if (!seekLodging(uid,row,at,false)) {
+            row.hpPercent=Math.min(100,row.hpPercent+25);
+            setLifePhase(row,"idle","square","在广场歇了一会儿。下回早点回来抢床！",at,32000+lifeIndex(unit)%8*1500);
+          }
+          break;
+      }
+    }
+
+    function townLifeBlocked(unit,time) {
+      const injury=state.recoveries[unit.uid];
+      const injured=injury?.readyAt > time;
+      const assigned=state.expedition?.party.includes(unit.uid)
+        || (battleIsActive() && state.battle.party.some((member) => member.uid === unit.uid));
+      return injured ? "recovering" : assigned ? "idle" : null;
+    }
+
+    function reserveLifeRow(row,phase,at) {
+      row.paused=true;
+      row.innX=row.innY=row.shopX=row.shopY=null;
+      setLifePhase(row,phase,phase === "recovering" ? "clinic" : null,"",at,30000);
+    }
+
+    function reserveTownLife(party,at) {
+      for (const unit of party) if (state.life[unit.uid]) reserveLifeRow(state.life[unit.uid],"idle",at);
+    }
+
+    function settleTownLife(time,report) {
+      const candidates=[];
+      for (const unit of [...state.roster,...Object.values(state.locals)]) {
+        const row=state.life[unit.uid] ?? (state.life[unit.uid]=newLife(unit,time));
+        const blocked=townLifeBlocked(unit,time);
+        if (blocked) {
+          if (!row.paused || row.phase !== blocked) {
+            reserveLifeRow(row,blocked,time);
+            report.lifeChanges++;
+          }
+          continue;
+        }
+        if (row.paused) {
+          row.paused=false;
+          setLifePhase(row,"idle",null,"",time,30000+lifeIndex(unit)%9*1800);
+          report.lifeChanges++;
+        }
+        candidates.push({unit,row,steps:0});
+      }
+      for (;;) {
+        let next=null;
+        for (const candidate of candidates) if (candidate.row.nextAt <= time
+          && (!next || candidate.row.nextAt < next.row.nextAt)) next=candidate;
+        if (!next) break;
+        if (next.steps >= LIFE_STEP_LIMIT) {
+          // Bound a long offline catch-up without replaying or paying any discarded timestamps.
+          next.row.nextAt=time+30000+lifeIndex(next.unit)%7*1500;
+          continue;
+        }
+        proceedLife(next.unit,next.row,next.row.nextAt,report);
+        next.steps++;
+        report.lifeChanges++;
+      }
+    }
+
+    function townLifeStatus() {
+      const rows=Object.values(state.life);
+      const beds=lifeBeds();
+      const capacity=beds.reduce((n,bed) => n+bed.beds,0);
+      const occupied=beds.reduce((n,bed) => n+bedOccupants(state.life,bed),0);
+      return {beds:capacity,occupied,free:Math.max(0,capacity-occupied),
+        away:rows.filter((row) => row.phase==="away").length,
+        shoppers:rows.filter((row) => row.phase==="shopping").length,
+        homeless:rows.filter((row) => row.phase==="homeless").length,
+        earned:rows.reduce((n,row) => n+row.earned,0),spent:rows.reduce((n,row) => n+row.spent,0),
+        wins:rows.reduce((n,row) => n+row.wins,0)};
+    }
+
     function settle() {
       refreshSave();
       const fromAt = state.clockAt;
@@ -869,7 +1222,7 @@
       state.clockAt = time;
       const report = {
         fromAt, toAt: time, elapsedMs: time - fromAt, days: 0, townGold: 0, runs: 0,
-        expeditionGold: 0, gold: 0, xp: 0, routeId: null, checkpoints: [], levels: [], loot: [], recovered: [], attempts: 0, defeats: 0, evacuated: [], pending: false, materials: 0
+        expeditionGold: 0, gold: 0, xp: 0, routeId: null, checkpoints: [], levels: [], loot: [], recovered: [], attempts: 0, defeats: 0, evacuated: [], pending: false, materials: 0, lifeChanges: 0, commerceGold: 0
       };
       if (time >= state.nextDayAt) {
         report.days = 1 + Math.floor((time - state.nextDayAt) / TOWN_DAY_MS);
@@ -879,10 +1232,13 @@
         record(`城镇结算 ${report.days} 天收入，共获得 ${report.townGold} 金币。`);
       }
       settleExpedition(time, report);
-      if (!report.pending) recoverAt(time, report);
-      report.gold = report.townGold + report.expeditionGold;
+      if (!report.pending) {
+        recoverAt(time, report);
+        settleTownLife(time,report);
+      }
+      report.gold = report.townGold + report.expeditionGold + report.commerceGold;
       state.gold += report.gold;
-      if (!(report.days || report.attempts || report.recovered.length)) return { ok: true, report: null };
+      if (!(report.days || report.attempts || report.recovered.length || report.lifeChanges)) return { ok: true, report: null };
       return completed({ report });
     }
 
@@ -902,7 +1258,6 @@
       let reason = "";
       if (state.roster.some((unit) => unit.id === id)) reason = `${name}已加入`;
       else if (totals.highestLevel < minLevel) reason = `伙伴最高等级需达到 Lv.${minLevel}`;
-      else if (state.roster.length >= totals.beds) reason = "宿舍床位已满";
       else if (state.gold < price) reason = "金币不足";
       return { id, price, minLevel, level, tier, available: !reason, reason };
     }
@@ -934,6 +1289,7 @@
       const unit = makeUnit(offer.id, uid, offer.level);
       state.gold -= offer.price;
       state.roster.push(unit);
+      state.life[uid] = newLife(unit,state.clockAt);
       if (!state.expedition && state.team.length < TEAM_LIMIT) state.team.push(uid);
       discover(offer.id);
       record(`花费 ${offer.price} 金币，招募了 Lv.${unit.level} ${speciesOf(unit).name}。`);
@@ -963,7 +1319,7 @@
       const entry = catalog.get(key);
       if (!entry || entry.fixed) return failure("这里没有可建造的项目。");
       if (!Number.isInteger(x) || !Number.isInteger(y)) return failure("请选择地图上的格子。");
-      const placement = town.canPlace(state.buildings, key, x, y);
+      const placement = town.canPlace(state.buildings, key, x, y, state.roads);
       if (!placement.ok) return placement;
       if (state.gold < entry.cost) return failure(`建造${entry.name}需要 ${entry.cost} 金币。`);
       state.gold -= entry.cost;
@@ -1101,6 +1457,7 @@
       applyEntry(state.battle, party[0], enemy);
       applyEntry(state.battle, enemy, party[0]);
       discover(wild.id);
+      reserveTownLife(ready,state.clockAt);
       return completed({ battle: state.battle });
     }
 
@@ -1148,7 +1505,7 @@
     }
 
     function sendToHospital(battle, unit) {
-      if (!unit.uid || state.recoveries[unit.uid]) return;
+      if (battle.personal || !unit.uid || state.recoveries[unit.uid]) return;
       const baseTime = 60000 + Math.min(90000, unit.level * 1500);
       const totals = summary();
       const hasHospital = state.buildings.some((building) => building.key === "clinic");
@@ -1426,7 +1783,8 @@
       get state() { return state; },
       summary,
       townStatus, claimGoal, researchList, research, buildingStatus, upgradeBuilding,
-      constructionStatus, craftingList, craft,
+      constructionStatus, craftingList, craft, demolitionStatus, demolishBuilding,
+      roadCost:ROAD_COST, placeRoad, removeRoad, townLifeStatus,
       unitNature, unitAbility, unitStats,
       settle,
       idleStatus,

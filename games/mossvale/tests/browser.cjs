@@ -111,9 +111,15 @@ async function main() {
     await act("building","dorm").click();
     const target=await page.evaluate(saveKey=>{
       const state=JSON.parse(localStorage.getItem(saveKey));
-      for(let y=0;y<MossTown.H;y++) for(let x=0;x<MossTown.W;x++) {
-        if (MossTown.canPlace(state.buildings,"dorm",x,y).ok) return {x,y,...{point:MossTown.cellPosition(x,y)}};
-      }
+      const screen = MossTown.createMap(document.createElement("canvas"));
+      screen.resetCamera();
+      try {
+        for(let y=0;y<MossTown.H;y++) for(let x=0;x<MossTown.W;x++) {
+          const point=screen.cellPosition(x,y);
+          if (point.x>35 && point.y>35 && point.x<MossTown.WIDTH-35 && point.y<MossTown.HEIGHT-50
+            && MossTown.canPlace(state.buildings,"dorm",x,y,state.roads).ok) return {x,y,point};
+        }
+      } finally { screen.destroy(); }
     },key);
     const bounds=await page.locator("#town-map").boundingBox();
     await page.mouse.click(bounds.x+bounds.width*target.point.x/960,bounds.y+bounds.height*target.point.y/580);
@@ -231,3 +237,4 @@ async function main() {
 }
 
 main().catch(error=>{console.error(error.stack);process.exitCode=1;});
+

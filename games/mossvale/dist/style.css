@@ -935,3 +935,22 @@ body {
 }
 .map-drag-tip { color:#6c5f42; font-weight:550; }
 @media (max-width:560px) { .map-drag-tip { margin-left:auto; font-size:10px; } }
+
+/* Town living and construction tools */
+.road-actions { display:flex; flex-wrap:wrap; gap:8px; padding:0 12px 9px; }
+.road-actions .button { min-width:0; min-height:32px; }
+.road-actions .button[aria-pressed=true] { background:#395945; border-color:#395945; color:#fff3d9; }
+.demolition-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.demolition-actions p { flex-basis:100%; margin:0 0 4px; }
+.demolition-button { border-color:#a85b49; color:#8f3a31; }
+.town-life { margin-block:14px; padding:14px; }
+.town-life .section-title p { margin:.3rem 0 .6rem; }
+.town-life-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:8px; margin:0; padding:0; list-style:none; }
+.town-life-list li { display:grid; grid-template-columns:36px minmax(0,1fr) auto; gap:8px; align-items:start; padding:9px; border:1px solid #ddd0a8; background:#fff9e6; border-radius:9px; overflow-wrap:anywhere; }
+.town-life-list li[data-life-phase=homeless] { border-color:#bd7865; background:#fbefda; }
+.town-life-list li canvas { width:36px; height:36px; }
+.town-life-list li strong,.town-life-list li q,.town-life-list li span:not(.price),.town-life-list li small { display:block; }
+.town-life-list li strong small { display:inline; }
+.town-life-list li q { margin-top:3px; color:#695434; font-size:.85rem; }
+.town-life-list li .life-totals { text-align:right; }
+.town-life-summary { margin:0 0 8px; font-size:.85rem; color:#6d5b3a; }

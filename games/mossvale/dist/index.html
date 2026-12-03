@@ -61,6 +61,7 @@
             <div class="map-controls">
               <button type="button" class="tool-button" data-action="cancel-build" title="取消施工" aria-label="取消施工" hidden><span data-icon="close"></span></button>
               <button type="button" class="tool-button grid-button" data-action="grid" title="切换方格" aria-pressed="true"><span data-icon="grid"></span><span>方格</span></button>
+              <button type="button" class="tool-button map-home" data-action="map-home" title="回到镇中心" aria-label="回到镇中心"><span data-icon="house"></span></button>
               <div class="zoom-controls" aria-label="地图缩放">
                 <button type="button" class="tool-button" data-action="zoom-out" aria-label="缩小地图"><span data-icon="minus"></span></button>
                 <button type="button" class="tool-button" data-action="zoom-in" aria-label="放大地图"><span data-icon="plus"></span></button>
@@ -68,14 +69,14 @@
             </div>
           </div>
           <div id="map-stage" class="map-stage">
-            <canvas id="town-map" aria-label="苔谷河谷斜向方格地图。方向键选格，回车放置建筑。" tabindex="0"></canvas>
+            <canvas id="town-map" aria-label="苔谷河谷斜向方格地图。方向键选格，回车施工或查看建筑。" tabindex="0"></canvas>
             <div id="placement-hint" class="placement-hint" aria-live="polite"></div>
           </div>
           <div class="map-legend">
             <span><i class="legend-grass"></i>草地</span>
             <span><i class="legend-path"></i>道路</span>
             <span><i class="legend-water"></i>水域</span>
-            <span class="map-drag-tip">放大后拖动平移 · 点建筑升级</span>
+            <span class="map-drag-tip">拖动查看新区 · 点建筑升级或拆除</span>
             <span class="map-coordinate" id="map-coordinate">将指针移到地图上</span>
           </div>
           <div id="town-live" class="town-live" aria-live="polite"></div>
@@ -83,8 +84,12 @@
 
         <aside class="panel construction" aria-labelledby="build-title">
           <div class="construction-heading">
-            <div><h2 id="build-title">建筑目录</h2><p>选一项设施开始施工</p></div>
+            <div><h2 id="build-title">建筑目录</h2><p>选设施、铺路或移除自建道路</p></div>
             <span class="construction-mark" data-icon="hammer"></span>
+          </div>
+          <div class="road-actions" aria-label="道路施工">
+            <button type="button" class="button" data-action="road-mode" data-value="__road__" aria-pressed="false"><span data-icon="grid"></span>铺路</button>
+            <button type="button" class="button" data-action="road-mode" data-value="__remove_road__" aria-pressed="false">清除道路</button>
           </div>
           <div id="build-filters" class="segmented" aria-label="建筑类型"></div>
           <div id="building-list" class="building-list"></div>
@@ -99,6 +104,7 @@
           <ul id="journal-list"></ul>
         </section>
       </div>
+      <section id="town-life" class="panel town-life" aria-label="伙伴日常"></section>
       <div class="management-grid">
         <section id="town-management" class="panel management-panel" aria-label="发展与研究"></section>
         <section id="layout-links" class="panel layout-links" aria-label="设施联动"></section>

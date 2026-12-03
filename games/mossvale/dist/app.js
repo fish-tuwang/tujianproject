@@ -16,6 +16,13 @@
   const routes = new Map(expeditions.ROUTES.map(route => [route.id, route]));
   const buildOrder = town.CATALOG.filter(item => !item.fixed).map(item => item.key);
   const pageSize = 24;
+  const roads = () => state().roads ?? [];
+  const roadModes = new Set(["__road__", "__remove_road__"]);
+  const hasRoad = (x,y) => roads().some(road => road.x === x && road.y === y);
+  const phaseNames = {
+    idle:"在镇上", departing:"正出镇", away:"在镇外打怪", returning:"正在回镇", shopping:"在商店消费",
+    seeking:"在找旅店", sleeping:"正在投宿", homeless:"没找到床位", recovering:"在医院休养"
+  };
   const ui = {
     view: game.state.battle?.status === "active" ? "explore" : "town",
     building: null,
@@ -133,8 +140,17 @@
     const existing = ui.hover ? buildingAt(x, y) : null;
     const coordinate = element("map-coordinate");
     coordinate.textContent = ui.hover
-      ? `(${x + 1}, ${y + 1}) · ${existing ? catalog.get(existing.key).name : terrainNames[town.terrainAt(x, y)]}`
+      ? `(${x + 1}, ${y + 1}) · ${existing ? catalog.get(existing.key).name : hasRoad(x,y) ? "自建道路" : (terrainNames[town.terrainAt(x, y)] ?? "地图外")}`
       : "将指针移到地图上";
+    if (roadModes.has(ui.building)) {
+      const removing = ui.building === "__remove_road__";
+      const check = ui.hover && !removing ? town.canPlaceRoad(roads(),state().buildings,x,y) : null;
+      const label = !ui.hover ? "选择地图上的格子" :
+        removing ? (hasRoad(x,y) ? "点击清除" : "只能清除自己铺的道路") :
+        check.ok ? `点击铺路 · ${game.roadCost ?? 6} 金币/格` : (check.reason || "此处无法铺路");
+      hint.innerHTML = `${icon("grid",true)}<strong>${removing ? "清除道路" : "铺路"}</strong>${escape(label)}`;
+      return;
+    }
     if (!item) {
       const citizen = residents.byId[ui.residentHover];
       hint.innerHTML = citizen
@@ -142,7 +158,7 @@
         : `${icon("hammer", true)}选建筑施工，或点居民交谈`;
       return;
     }
-    const allowed = ui.hover && town.canPlace(state().buildings, item.key, x, y).ok;
+    const allowed = ui.hover && town.canPlace(state().buildings, item.key, x, y, roads()).ok;
     let label = ui.hover ? (allowed ? "点击施工" : "此处无法施工") : "请选择空草地";
     if (allowed) {
       const before = town.layoutBonuses(state().buildings);
@@ -154,6 +170,13 @@
   }
 
   function onCell(x, y) {
+    if (roadModes.has(ui.building)) {
+      const remove = ui.building === "__remove_road__";
+      const result = remove ? game.removeRoad(x,y) : game.placeRoad(x,y);
+      if (!result.ok) return notify(result.reason,true);
+      render(); // Keep the tool selected so roads can be drawn in a series.
+      return notify(remove ? "已清除自建道路" : "道路已铺好");
+    }
     if (!ui.building) {
       const building = buildingAt(x, y);
       if (building) {
@@ -174,6 +197,10 @@
     onResident(id) {
       selectResident(id);
       navigate("residents");
+    },
+    onCompanion(uid) {
+      const unit = state().roster.find(member=>member.uid===uid);
+      if (unit) showCreature(unit.id,unit);
     },
     onResidentHover(id) {
       ui.residentHover = id;
@@ -213,7 +240,9 @@
     const overview = game.summary();
     document.querySelector("[data-action=cancel-build]").hidden = !ui.building;
     document.querySelector("[data-action=grid]").setAttribute("aria-pressed", String(ui.grid));
-    document.querySelector("[data-action=zoom-out]").disabled = ui.zoom <= 1;
+    document.querySelectorAll("[data-action=road-mode]").forEach(button=>
+      button.setAttribute("aria-pressed",String(button.dataset.value===ui.building)));
+    document.querySelector("[data-action=zoom-out]").disabled = ui.zoom <= (town.MIN_ZOOM ?? .5) + .001;
     document.querySelector("[data-action=zoom-in]").disabled = ui.zoom >= 1.75;
     element("build-filters").innerHTML = categories.map(category =>
       `<button type="button" data-action="category" data-value="${category}" aria-pressed="${category === ui.buildCategory}">${category}</button>`).join("");
@@ -232,10 +261,12 @@
     drawCanvases(element("building-list"));
     map.update({ buildings: [...state().buildings], selected: ui.building, grid: ui.grid, day: state().day,
       roster: state().roster, recoveries: state().recoveries, now: game.idleStatus().now, wins: state().wins,
+      roads: roads(), life: state().life ?? {},
       awayUids: (state().expedition?.party ?? []).filter(uid => !game.recoveryStatus(uid).recovering) });
     refreshMapHint();
+    const occupied = game.townLifeStatus?.().occupied ?? 0;
     element("town-stats").innerHTML =
-      townMetric("伙伴住宿", `${state().roster.length} / ${overview.beds}`, "bed") +
+      townMetric("床位使用", `${occupied} / ${overview.beds}`, "bed") +
       townMetric("每日收入", `+${format(overview.income)}`, "coin") +
       townMetric("已建建筑", `${state().buildings.length} 座`, "house");
     element("journal-list").innerHTML = state().events.slice(0, 3).map(event =>
@@ -252,7 +283,34 @@
     renderTownProgress();
     renderManagement();
     renderTownLive();
+    renderTownLife();
     updateClockLabels();
+  }
+
+  function renderTownLife() {
+    const entries = state().life ?? {};
+    const activeParty = new Set(state().expedition?.party ?? []);
+    const battling = new Set(state().battle?.status === "active" ? state().battle.party.map(item=>typeof item==="string"?item:item.uid) : []);
+    const root = element("town-life");
+    const summary = game.townLifeStatus?.();
+    const locals = Object.entries(state().locals ?? {}).map(([uid,unit])=>({...unit,uid,
+      id:unit.id ?? residents.byId[uid]?.speciesId,job:residents.byId[uid]?.job})).filter(unit=>byId(unit.id));
+    const inhabitants = [...state().roster,...locals];
+    root.innerHTML = `<div class="section-title"><div><h2>${icon("bed")}伙伴日常</h2><p>伙伴会自己出门打怪、赚零花钱、回镇消费，再找床位过夜。</p></div><small>${state().roster.length} 位伙伴${locals.length ? ` · ${locals.length} 位居民` : ""}</small></div>
+      ${summary ? `<p class="town-life-summary">投宿 ${summary.occupied}/${summary.beds} · 等床位 ${summary.homeless} · 累计消费 ${format(summary.spent)} 金币</p>` : ""}
+      <ul class="town-life-list">${inhabitants.map(unit=>{
+        const entry = entries[unit.uid] ?? {};
+        const treatment = game.recoveryStatus(unit.uid);
+        const active = activeParty.has(unit.uid) || battling.has(unit.uid);
+        const phase = treatment.recovering ? "recovering" : active ? "away" : entry.phase || "idle";
+        const place = !active && catalog.get(entry.activity)?.name;
+        const status = active && !treatment.recovering ? "随小队出战" : phaseNames[phase] ?? "在镇上";
+        return `<li data-life-phase="${escape(phase)}">${sprite(unit.id)}<div><strong>${escape(byId(unit.id).name)} <small>Lv.${unit.level}${unit.job ? ` · ${escape(unit.job)}` : ""}</small></strong>
+          <span>${escape(status)}${place ? ` · ${escape(place)}` : ""}</span>
+          ${entry.line && !active ? `<q>${escape(entry.line)}</q>` : ""}</div>
+          <div class="life-totals"><span>${gold(entry.gold ?? 0)}</span><small>胜 ${format(entry.wins ?? 0)} · 消费 ${format(entry.spent ?? 0)}${entry.received ? ` · 营收 ${format(entry.received)}` : ""}</small></div></li>`;
+      }).join("")}</ul>`;
+    drawCanvases(root);
   }
 
   function renderTownProgress() {
@@ -310,18 +368,27 @@
     drawCanvases(root);
   }
 
-  function showBuilding(x,y) {
+  function showBuilding(x,y,confirmDemolition=false) {
     const info = game.buildingStatus(x,y);
     if (!info) return;
     activeBuilding = {x:info.x,y:info.y};
     const item = catalog.get(info.key);
     const modal = element("building-dialog");
+    const demolition = game.demolitionStatus?.(x,y);
+    const canDemolish = demolition ? (demolition.ok ?? demolition.available ?? demolition.ready) : !item.fixed;
+    const refund = demolition?.refund;
+    const demolishText = canDemolish ? `<div class="demolition-actions">
+      ${confirmDemolition ? `<p>${escape(item.name)}会被拆除，原地块将腾空。${refund != null ? ` 返还 ${format(refund)} 金币。` : ""}</p>
+      <button type="button" class="button" data-action="cancel-demolition">保留建筑</button>
+      <button type="button" class="button demolition-button" data-action="confirm-demolition">确认拆除</button>`
+      : '<button type="button" class="button demolition-button" data-action="ask-demolition">拆除建筑</button>'}</div>`
+      : `<p class="building-upgrade-note">${escape(demolition?.reason ?? "此地标设施不能拆除。")}</p>`;
     modal.setAttribute("aria-labelledby","building-name");
     modal.innerHTML = `<div class="dialog-top"><h2 id="building-name">${item.name}</h2><button type="button" class="tool-button" data-action="close-building" aria-label="关闭建筑管理">${icon("close")}</button></div>
       <div class="building-preview"><canvas data-building="${info.key}" aria-hidden="true"></canvas>
         <div><strong>Lv.${info.level} / ${info.maxLevel}</strong><p>${item.size}×${item.size} 格 · (${info.x+1}, ${info.y+1})</p><p>${item.description}</p></div></div>
       <div class="building-benefits"><span>日收入 <strong>+${info.income}</strong></span><span>床位 <strong>${info.beds}</strong></span></div>
-      ${info.level < info.maxLevel ? `<p class="building-upgrade-note">${escape(info.reason || "升级会提升设施收益或服务能力。")}</p><button type="button" class="button button-green" data-action="upgrade-building" ${!info.ready ? "disabled" : ""}>升级 ${gold(info.cost)}</button>` : '<p class="building-upgrade-note">设施已达到最高等级。</p>'}`;
+      ${info.level < info.maxLevel ? `<p class="building-upgrade-note">${escape(info.reason || "升级会提升设施收益或服务能力。")}</p><button type="button" class="button button-green" data-action="upgrade-building" ${!info.ready ? "disabled" : ""}>升级 ${gold(info.cost)}</button>` : '<p class="building-upgrade-note">设施已达到最高等级。</p>'}${demolishText}`;
     drawCanvases(modal);
     if (!modal.open) modal.showModal();
   }
@@ -867,7 +934,7 @@
   function settleClock() {
     const previous = state();
     const { report } = game.settle();
-    if (report) ui.idleReport = report;
+    if (report && (report.days || report.attempts || report.recovered?.length)) ui.idleReport = report;
     if (report || state() !== previous) {
       refreshWallet();
       const activeMenu = document.activeElement?.matches("select, input");
@@ -889,6 +956,17 @@
     research: value => handle(game.research(value), "研究完成"),
     facility: value => { const [x,y] = value.split(",").map(Number); showBuilding(x,y); },
     "close-building": () => element("building-dialog").close(),
+    "ask-demolition": () => { if (activeBuilding) showBuilding(activeBuilding.x,activeBuilding.y,true); },
+    "cancel-demolition": () => { if (activeBuilding) showBuilding(activeBuilding.x,activeBuilding.y); },
+    "confirm-demolition": () => {
+      if (!activeBuilding) return;
+      const result = game.demolishBuilding(activeBuilding.x,activeBuilding.y);
+      if (!result.ok) return notify(result.reason,true);
+      element("building-dialog").close();
+      activeBuilding = null;
+      render();
+      notify(result.refund ? `设施已拆除，返还 ${format(result.refund)} 金币` : "设施已拆除");
+    },
     "upgrade-building": () => {
       const result = game.upgradeBuilding(activeBuilding.x,activeBuilding.y);
       if (!result.ok) return notify(result.reason,true);
@@ -904,7 +982,14 @@
     grid: () => { ui.grid = !ui.grid; renderTown(); },
     "zoom-in": () => { ui.zoom = map.setZoom(ui.zoom + .25); renderTown(); },
     "zoom-out": () => { ui.zoom = map.setZoom(ui.zoom - .25); renderTown(); },
+    "map-home": () => { ui.zoom = map.resetCamera(); renderTown(); },
     "cancel-build": cancelBuild,
+    "road-mode": value => {
+      if (!roadModes.has(value)) return;
+      ui.building = ui.building === value ? null : value;
+      renderTown();
+      if (ui.building && matchMedia("(max-width: 780px)").matches) element("map-stage").scrollIntoView({block:"center",behavior:"instant"});
+    },
     category: value => { ui.buildCategory = value; renderTown(); },
     building: value => {
       const allowed = game.constructionStatus(value);
@@ -1002,7 +1087,7 @@
 
   const initialReport = game.settle().report;
   if (initialReport) {
-    ui.idleReport = initialReport;
+    if (initialReport.days || initialReport.attempts || initialReport.recovered?.length) ui.idleReport = initialReport;
     if (initialReport.gold) notify(`离线入账 +${format(initialReport.gold)} 金币`);
   }
   render();
