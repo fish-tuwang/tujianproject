@@ -767,29 +767,104 @@
     });
   }
 
+  const WALK_PHASES=8, WALK_SIZE=32, WALK_MARGIN=4, WALK_SCALE=2;
+  // Each region covers a limb on the original 32px sprite, from its joint to its tip.
+  // The face, torso and props stay in place. Opposite phases alternate planted feet.
+  const walkRigs=new Map([
+    [3,   [[9,22,6,7,0],[23,22,6,7,4],[5,19,4,8,4],[26,19,4,8,0]]], // Venusaur
+    [18,  [[22,25,4,5,0],[26,25,3,5,4],[10,13,11,10,0,'wing']]],   // Pidgeot
+    [76,  [[10,22,7,9,0],[24,22,6,9,4]]],                          // Golem
+    [80,  [[10,23,6,8,0],[21,22,6,9,4]]],                          // Slowbro
+    [98,  [[7,21,7,7,0],[25,21,7,7,4]]],                           // Krabby
+    [113, [[10,24,6,7,0],[23,24,6,7,4]]],                          // Chansey
+    [126, [[12,23,5,7,0],[21,23,5,7,4],[8,16,6,5,4,'arm'],[25,16,6,5,0,'arm']]],
+  ]);
+  const defaultRig=[[10,22,7,10,0],[22,22,7,10,4]];
+  const footForward=[1.35,0.65,-0.25,-1.25,-1.35,-0.55,0.45,1.25];
+  const footLift=[0,0,0,0,0,1.55,2.45,1.4];
+  const clampUnit=n=>Math.max(0,Math.min(1,n));
+
+  function walkFrames(icon,speciesId,heading) {
+    const rig=walkRigs.get(speciesId)??defaultRig;
+    const canvasSize=(WALK_SIZE+2*WALK_MARGIN)*WALK_SCALE;
+    return Array.from({length:WALK_PHASES},(_,pose)=>{
+      const frame=makeCanvas(icon.ownerDocument,canvasSize,canvasSize);
+      const ctx=frame.getContext('2d');
+      ctx.imageSmoothingEnabled=false;
+      const tile=1, block=tile*WALK_SCALE;
+      const offsets=rig.map(([cx,joint,half,length,shift,kind])=>{
+        const phase=(pose+shift)%WALK_PHASES;
+        const step=footForward[phase];
+        return {cx,joint,half,length,kind,dx:kind==='wing'?step*.35:step,
+          dy:kind==='wing'?Math.sin(pose*Math.PI/4)*2.8:
+            kind==='arm'?step*.6:step*heading*.32-footLift[phase]};
+      });
+      // Sample with drawImage only: file:// image canvases cannot be read in Chrome/Edge.
+      for(let v=0;v<canvasSize;v+=block) {
+        let run=null;
+        const flush=()=>{
+          if(run) ctx.drawImage(icon,run.x,run.y,run.length,tile,run.u,v,run.length*block,block);
+          run=null;
+        };
+        for(let u=0;u<canvasSize;u+=block) {
+          const x=(u+block/2)/WALK_SCALE-WALK_MARGIN, y=(v+block/2)/WALK_SCALE-WALK_MARGIN;
+          let sx=x,sy=y;
+          // Inverse sampling keeps the ankle attached instead of tearing out a translated rectangle.
+          for(let iteration=0;iteration<2;iteration+=1) {
+            let weight=0,dx=0,dy=0;
+            for(const limb of offsets) {
+              const side=clampUnit((limb.half-Math.abs(sx-limb.cx))/2);
+              const travel=limb.kind==='wing'?clampUnit((15-sx)/10)*clampUnit(1-Math.abs(sy-limb.joint)/limb.length):
+                clampUnit((sy-limb.joint)/limb.length);
+              const strength=side*travel;
+              if(strength>weight) {weight=strength;dx=limb.dx;dy=limb.dy;}
+            }
+            sx=x-weight*dx;sy=y-weight*dy;
+          }
+          const ix=Math.floor(sx),iy=Math.floor(sy);
+          if(ix<0||iy<0||ix>=WALK_SIZE||iy>=WALK_SIZE) {flush();continue;}
+          if(run&&iy===run.y&&ix===run.x+run.length) run.length+=1;
+          else {flush();run={x:ix,y:iy,u,length:1};}
+        }
+        flush();
+      }
+      return frame;
+    });
+  }
+
   function currentActors(actors,ticks) {
     return actors.map(actor=>{
       const position=(actor.index*31+ticks)%actor.total;
-      const leg=actor.legs.find(entry=>position<entry.at+entry.length);
+      const legIndex=actor.legs.findIndex(entry=>position<entry.at+entry.length);
+      const leg=actor.legs[legIndex];
       const t=(position-leg.at)/leg.length;
       const xx=leg.from.x+(leg.to.x-leg.from.x)*t;
       const yy=leg.from.y+(leg.to.y-leg.from.y)*t;
       const point=cellPosition(xx,yy);
       const lane=(actor.index%3-1)*5;
-      return {...actor,x:point.x+lane,y:point.y+(actor.index%2)*2,activity:leg.activity,moving:leg.from!==leg.to,
-        flip:leg.to.x-leg.to.y<leg.from.x-leg.from.y,bob:Math.floor(ticks/3+actor.index)%2};
+      const moving=leg.from!==leg.to;
+      const facing=moving?leg:actor.legs.slice(0,legIndex).findLast(entry=>entry.from!==entry.to)
+        ??actor.legs.find(entry=>entry.from!==entry.to)??leg;
+      const heading=Math.sign(facing.to.x+facing.to.y-facing.from.x-facing.from.y);
+      return {...actor,x:point.x+lane,y:point.y+(actor.index%2)*2,activity:leg.activity,moving,
+        flip:facing.to.x-facing.to.y<facing.from.x-facing.from.y,heading,pose:(ticks+actor.index*3)%WALK_PHASES};
     });
   }
 
   const ACTOR_SIZE=34;
   function drawActor(ctx,actor) {
-    const {x,y,sprite,moving,bob,flip,resting}=actor;
+    const {x,y,sprite,moving,flip,resting,heading,pose}=actor;
     const size=resting?30:ACTOR_SIZE;
+    const frame=moving&&!resting?sprite.walk(heading,pose):null;
+    const lift=frame&&pose%4===2 ? .6 : 0;
     disc(ctx,'rgba(59,68,42,.29)',x+2,y-1,9,3);
     ctx.save();
     ctx.translate(Math.round(x),Math.round(y));
     if(flip) ctx.scale(-1,1);
-    ctx.drawImage(sprite,-size/2,-size+1-(moving?bob:0),size,size);
+    if(frame) {
+      const margin=size*WALK_MARGIN/WALK_SIZE;
+      ctx.drawImage(frame,-size/2-margin,-size+1-margin-lift,size+2*margin,size+2*margin);
+    } else ctx.drawImage(sprite.icon,-size/2,-size+1,size,size);
     ctx.restore();
     if(resting) {
       rect(ctx,'#fff0c2',x+6,y-38,11,9);
@@ -856,9 +931,15 @@
     function spriteFor(id) {
       if(!sprites.has(id)) {
         const icon=makeCanvas(document,32,32);
-        sprites.set(id,icon);
+        const frames=new Map();
+        let ready=false;
+        sprites.set(id,{icon,walk(heading,pose){
+          if(!ready) return null;
+          if(!frames.has(heading)) frames.set(heading,walkFrames(icon,id,heading));
+          return frames.get(heading)[pose];
+        }});
         const result=world?.drawCreature(icon,id);
-        if(result?.then) result.then(()=>{if(alive) render();}).catch(()=>{});
+        if(result?.then) result.then(painted=>{ready=painted===true;if(alive) render();}).catch(()=>{});
       }
       return sprites.get(id);
     }
