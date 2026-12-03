@@ -780,11 +780,24 @@
     [126, [[12,23,5,7,0],[21,23,5,7,4],[8,16,6,5,4,'arm'],[25,16,6,5,0,'arm']]],
   ]);
   const defaultRig=[[10,22,7,10,0],[22,22,7,10,4]];
+  // The atlas is not drawn facing one way: e.g. Golem faces left and Pidgeot right.
+  // Frontal sprites have no left/right face to mirror (Krabby naturally scuttles).
+  const rightFacing=new Set([2,18,21,28,38,53,61,66,100]);
+  const frontFacing=new Set([3,35,41,42,44,50,51,52,56,65,68,74,81,82,90,91,92,98,99,101,
+    102,103,109,110,114,120,121,122,124,132,138,139,140,143,145,150,151]);
+
+  function moveFacing(speciesId,leg) {
+    const from=cellPosition(leg.from.x,leg.from.y),to=cellPosition(leg.to.x,leg.to.y);
+    const horizontal=Math.sign(to.x-from.x), depth=Math.sign(to.y-from.y);
+    const source=frontFacing.has(speciesId)?0:rightFacing.has(speciesId)?1:-1;
+    return {flip:source!==0&&horizontal!==0&&source!==horizontal,
+      heading:depth,stride:source||horizontal||1};
+  }
   const footForward=[1.35,0.65,-0.25,-1.25,-1.35,-0.55,0.45,1.25];
   const footLift=[0,0,0,0,0,1.55,2.45,1.4];
   const clampUnit=n=>Math.max(0,Math.min(1,n));
 
-  function walkFrames(icon,speciesId,heading) {
+  function walkFrames(icon,speciesId,heading,stride) {
     const rig=walkRigs.get(speciesId)??defaultRig;
     const canvasSize=(WALK_SIZE+2*WALK_MARGIN)*WALK_SCALE;
     return Array.from({length:WALK_PHASES},(_,pose)=>{
@@ -795,7 +808,7 @@
       const offsets=rig.map(([cx,joint,half,length,shift,kind])=>{
         const phase=(pose+shift)%WALK_PHASES;
         const step=footForward[phase];
-        return {cx,joint,half,length,kind,dx:kind==='wing'?step*.35:step,
+        return {cx,joint,half,length,kind,dx:kind==='wing'?step*.35:step*stride,
           dy:kind==='wing'?Math.sin(pose*Math.PI/4)*2.8:
             kind==='arm'?step*.6:step*heading*.32-footLift[phase]};
       });
@@ -843,19 +856,22 @@
       const point=cellPosition(xx,yy);
       const lane=(actor.index%3-1)*5;
       const moving=leg.from!==leg.to;
-      const facing=moving?leg:actor.legs.slice(0,legIndex).findLast(entry=>entry.from!==entry.to)
-        ??actor.legs.find(entry=>entry.from!==entry.to)??leg;
-      const heading=Math.sign(facing.to.x+facing.to.y-facing.from.x-facing.from.y);
+      // A pause keeps the direction of arrival, including when the route loops.
+      let facing=leg;
+      for(let back=1;!moving&&back<actor.legs.length;back+=1) {
+        const seen=actor.legs[(legIndex-back+actor.legs.length)%actor.legs.length];
+        if(seen.from!==seen.to){facing=seen;break;}
+      }
       return {...actor,x:point.x+lane,y:point.y+(actor.index%2)*2,activity:leg.activity,moving,
-        flip:facing.to.x-facing.to.y<facing.from.x-facing.from.y,heading,pose:(ticks+actor.index*3)%WALK_PHASES};
+        ...moveFacing(actor.speciesId,facing),pose:(ticks+actor.index*3)%WALK_PHASES};
     });
   }
 
   const ACTOR_SIZE=34;
   function drawActor(ctx,actor) {
-    const {x,y,sprite,moving,flip,resting,heading,pose}=actor;
+    const {x,y,sprite,moving,flip,resting,heading,stride,pose}=actor;
     const size=resting?30:ACTOR_SIZE;
-    const frame=moving&&!resting?sprite.walk(heading,pose):null;
+    const frame=moving&&!resting?sprite.walk(heading,stride,pose):null;
     const lift=frame&&pose%4===2 ? .6 : 0;
     disc(ctx,'rgba(59,68,42,.29)',x+2,y-1,9,3);
     ctx.save();
@@ -933,10 +949,11 @@
         const icon=makeCanvas(document,32,32);
         const frames=new Map();
         let ready=false;
-        sprites.set(id,{icon,walk(heading,pose){
+        sprites.set(id,{icon,walk(heading,stride,pose){
           if(!ready) return null;
-          if(!frames.has(heading)) frames.set(heading,walkFrames(icon,id,heading));
-          return frames.get(heading)[pose];
+          const key=heading*3+stride;
+          if(!frames.has(key)) frames.set(key,walkFrames(icon,id,heading,stride));
+          return frames.get(key)[pose];
         }});
         const result=world?.drawCreature(icon,id);
         if(result?.then) result.then(painted=>{ready=painted===true;if(alive) render();}).catch(()=>{});
