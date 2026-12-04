@@ -70,3 +70,5 @@ python scripts/collect_minigt.py --cache artifacts/minigt-crawl-YYYYMMDD
 ```
 
 每次新采集使用新的缓存目录，中断可复用本次目录续跑；成功后原子更新快照，审计明细写入缓存目录的audit.json。范围是官网当前公开目录，无法确认的已下架历史产品不推测生成。Mac继续通过已部署的GitHub更新器读取backend快照。
+
+补充封面检查：MGT01382、MGT00582、MGT00804的列表图链接在Mac获取失败，改用同一官方详情页已核对编号的首张原图；对应原图已在线验证200并缓存。独立采集器对新增记录优先使用详情原图作为封面。

@@ -101,6 +101,7 @@ def collect(output, cache):
                 if not detail['gallery_urls']:
                     raise ValueError('Missing official detail gallery: ' + identity)
                 row.update({k: v for k, v in detail.items() if v is not None})
+                row['cover_url'] = detail['gallery_urls'][0]
             merged[identity] = row
         stamp = datetime.now(timezone.utc).isoformat()
         report = {'scope': '官网当前所有汽车品牌、联名、地区限定、限定版、KAIDO HOUSE 和套装栏目逐页交叉核对（保留旧档案；不代表已下架历史款）',
