@@ -56,3 +56,17 @@ python scripts/collect_autoart.py --cache artifacts/autoart-crawl-YYYYMMDD
 ## 其他合金车年份索引
 
 比美高197款使用官方 Shopify published_at：2026年103款、2025年94款。AUTOart 879款使用官方 WordPress 产品发布字段 date/date_gmt，按同一产品 ID 和完整链接核对；2020年的647款是官网建档年份，不代表实车或模型首次发售年。两者索引与详情明确为官网上架年份/日期，保留原发售字段不改。MINI GT 全球官网无公开上架日期，继续保留未标注年份，不用图片上传路径、零售商预售日期或实车年份替代。
+
+## MINI GT 全栏目交叉核对（2026-12-04）
+
+按官网导航动态发现49个汽车栏目，逐页检查285页，包括品牌、007、IMSA、SUPER GT、KAIDO HOUSE、地区限定、Limited Edition及套装；排除Accessories、QubeCarz人偶和MGTAC配件。原先五个总目录之外发现32款，只出现在品牌/联名分栏，补齐后共1342款。保留原有1310款及其发售年份、价格和缓存照片；其他品牌826条不变，AUTOart独立快照不变。限定类型现为地区限定213款、其他限定23款。
+
+MGT00951原已收录。新增中文/组合搜索，支持`951`、`EVA`、`新世纪福音战士`、`丰田 Supra`及`951 EVA`；原始官方车名不改。EVA只按独立缩写识别，避免把Elfyn Evans等姓名当作联名。已缓存的详情品牌若误为Full Collection/Regional Exclusive Items等目录名，恢复车型品牌并保留图片。951补齐官网3张详情原图；新增32款详情编号逐一核对，图库不混用近似车型。
+
+在开发仓库执行独立补采（不会重新采集其他品牌）：
+
+```sh
+python scripts/collect_minigt.py --cache artifacts/minigt-crawl-YYYYMMDD
+```
+
+每次新采集使用新的缓存目录，中断可复用本次目录续跑；成功后原子更新快照，审计明细写入缓存目录的audit.json。范围是官网当前公开目录，无法确认的已下架历史产品不推测生成。Mac继续通过已部署的GitHub更新器读取backend快照。

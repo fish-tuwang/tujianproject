@@ -55,3 +55,32 @@ def test_bburago_listing_date_is_preserved_separately():
     row = shopify_products({'products': [product('1967 Ferrari', published_at='2025-01-02T00:30:00+01:00')]}, 'bburago')[0]
     assert row['published_year'] == 2025 and row['published_date'] == '2025-01-02'
     assert row['release_year'] is None
+
+
+def test_mini_pagination_ignores_unconditional_next_link():
+    _, pages = mini_listing('<a class="cdp_i" href="?p=0">prev</a><a class="cdp_i" href="?p=1">1</a><a class="cdp_i" href="?p=2">next</a>')
+    assert pages == 1
+
+
+def test_mini_collection_label_is_not_a_car_manufacturer():
+    for label in ['Full Collection', 'Regional Exclusive Items', 'Limited Edition']:
+        data = mini_detail('<ul class="info-list"><li>Marque<span>' + label + '</span></li></ul>')
+        assert data['brand'] is None
+
+
+def test_mini_category_discovery_includes_new_collaborations_and_excludes_non_cars():
+    from scripts.collect_minigt import categories
+    import pytest
+    links = ''.join(f'<a href="index.php?action=product-list&b_id={key}">{name}</a>' for key, name in
+                    [(13, 'Full Collection'), (5, 'Regional Exclusive Items'), (23, 'Limited Edition'),
+                     (21, 'KAIDOHOUSE x MINI GT'), (34, 'MINI GT Set'), (999, 'New Collaboration'),
+                     (11, 'Accessories'), (70, 'QubeCarz')])
+    assert set(categories(links)) == {13, 5, 23, 21, 34, 999}
+    with pytest.raises(ValueError):
+        categories(links.replace('b_id=5', 'b_id=555'))
+
+
+def test_mini_car_categories_do_not_import_accessory_skus():
+    html = '<div class="pd-list-in"><img src="upload/stand.jpg"><a class="h6" href="?action=product-detail&amp;id=177">5-inch Display Turntable</a><p>MGTAC14</p></div>'
+    assert mini_listing(html)[0] == []
+    assert len(mini_listing(html.replace('MGTAC14', 'MGTS0014').replace('Display Turntable', 'Car Set'))[0]) == 1

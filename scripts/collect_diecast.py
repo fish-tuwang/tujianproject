@@ -13,6 +13,7 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from backend.app.sources.diecast import MINI, mini_listing, mini_detail, shopify_products
+from scripts.collect_minigt import categories
 
 
 def collect(output, cache, details=False):
@@ -51,12 +52,12 @@ def collect(output, cache, details=False):
         indexes, failures = [], []
         # Follow the manufacturer's actual full-collection and special-series links.
         # Its blank b_id pagination is broken; the explicit category indexes are independent.
-        for category in [13, 21, 5, 23, 34]:
+        for category, label in categories(fetch(MINI + 'index.php?action=product-list&b_id=13')).items():
             base = MINI + f'index.php?action=product-list&b_id={category}'
             first, pages = mini_listing(fetch(base))
             merge(first)
             category_ids = {r['id'] for r in first}
-            indexes.append({'category_id': category, 'pages': pages})
+            indexes.append({'category_id': category, 'name': label, 'pages': pages})
             def listing(page):
                 try:
                     html = fetch(base + f'&p={page}')
@@ -75,7 +76,10 @@ def collect(output, cache, details=False):
                     print('MINIGT_CATEGORY', category, 'PAGE', page, '/', pages, 'models', len(mini), 'error', error, flush=True)
             if category in [5, 23]:
                 for identity in category_ids:
-                    mini[identity]['edition'] = '地区限定' if category == 5 else '限定款'
+                    if category == 5 or mini[identity]['edition'] != '地区限定':
+                        mini[identity]['edition'] = '地区限定' if category == 5 else '限定款'
+        if failures:
+            raise RuntimeError('Incomplete MINI GT crawl; retain the previous snapshot: ' + json.dumps(failures))
         if details:
             for index, row in enumerate(mini.values()):
                 value = mini_detail(fetch(row['source_url']))
@@ -83,7 +87,7 @@ def collect(output, cache, details=False):
                     row.update({k: v for k, v in value.items() if v is not None})
                 print('MINIGT_DETAIL', index + 1, '/', len(mini), flush=True)
         rows.extend(mini.values())
-        reports['minigt'] = {'scope': '官网 Full Collection、KAIDO HOUSE、地区限定、限定款及套装目录', 'indexes': indexes,
+        reports['minigt'] = {'scope': '官网所有汽车品牌、联名、地区限定、限定款及套装栏目', 'indexes': indexes,
                              'failed_pages': failures, 'models': len(mini), 'detail_galleries': sum(r['detail_collected'] for r in mini.values())}
         for kind, base in [('bburago', 'https://www.bburago.com/en-nl/'),
                            ('hotwheels', 'https://creations.mattel.com/collections/hot-wheels-collectors/')]:

@@ -50,7 +50,7 @@ def mini_listing(html):
         if not link or not image or not code:
             continue
         name = link.get_text(' ', strip=True)
-        if EXCLUDE.search(name):
+        if code.get_text(strip=True).upper().startswith('MGTAC') or EXCLUDE.search(name):
             continue
         key = parse_qs(urlsplit(link['href']).query)['id'][0]
         rows.append({'id': 'minigt-' + key, 'source_key': key, 'catalog': 'minigt',
@@ -63,7 +63,7 @@ def mini_listing(html):
                      'cover_url': urljoin(MINI, image['src']),
                      'gallery_urls': [urljoin(MINI, image['src'])], 'detail_collected': False})
     pages = [int(parse_qs(urlsplit(a['href']).query).get('p', ['0'])[0])
-             for a in soup.select('a.cdp_i[href]')]
+             for a in soup.select('a.cdp_i[href]') if a.get_text(strip=True).isdigit()]
     return rows, max(pages, default=1)
 
 
@@ -76,7 +76,7 @@ def mini_detail(html):
             key = li.get_text(' ', strip=True).removesuffix(span.get_text(' ', strip=True)).strip()
             fields[key] = span.get_text(' ', strip=True)
     gallery = list(dict.fromkeys(urljoin(MINI, img['src']) for img in soup.select('.pro_wrap-d img[src]')))
-    return {'gallery_urls': gallery, 'brand': fields.get('Marque'),
+    return {'gallery_urls': gallery, 'brand': brand_name(fields.get('Marque') or ''),
             'scale': scale_value(fields.get('Scale', '')), 'detail_collected': True}
 
 

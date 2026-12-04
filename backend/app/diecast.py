@@ -9,7 +9,6 @@ from pathlib import Path
 import re
 import threading
 import time
-import unicodedata
 import anyio
 from itertools import zip_longest
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -22,7 +21,8 @@ from .audit import audit, configure_audit
 from .config import ROOT
 from .reference_images import image_type
 from .repository import CatalogError
-from .sources.diecast import mini_detail
+from .sources.diecast import mini_detail, brand_name
+from .car_search import matches_car, compact
 
 @asynccontextmanager
 async def lifespan(app):
@@ -39,10 +39,6 @@ KINDS = {'minigt': 'MINI GT', 'bburago': '比美高', 'hotwheels': '风火轮', 
 SNAPSHOT = ROOT / 'backend/data/diecast-catalog.json'
 AUTOART_SNAPSHOT = ROOT / 'backend/data/autoart-catalog.json'
 MAX_BYTES = 20 * 1024 * 1024
-
-
-def normalized(value):
-    return re.sub(r'[\W_]+', '', unicodedata.normalize('NFKC', value).casefold())
 
 
 def image_key(url):
@@ -114,6 +110,7 @@ class DiecastCache:
             try:
                 value = json.loads(path.read_text(encoding='utf-8'))
                 if row['catalog'] == 'minigt' and value.get('gallery_urls') and all(valid_url(u) for u in value['gallery_urls']):
+                    value['brand'] = brand_name(value.get('brand') or '') or row.get('brand')
                     row.update(value)
             except (OSError, ValueError):
                 pass
@@ -297,8 +294,9 @@ def listing(kind: str, request: Request, q: str = Query('', max_length=100), bra
             scale: str = '', series: str = '', edition: str = '', year: str = '',
             page: int = Query(1, ge=1, le=100000), page_size: int = Query(20, ge=1, le=100)):
     rows = catalogue(kind, request)
-    needle = normalized(q)
-    rows = [r for r in rows if (not needle or needle in normalized(r['name'] + ' ' + r['sku'] + ' ' + (r['brand'] or '')))
+    needle = compact(q)
+    rows = [r for r in rows if (not needle or matches_car(
+                {'number': r['sku'], 'name_original': r['name'], 'brand': r.get('brand')}, q))
             and all(not v or r.get(k) == v for k, v in [('brand', brand), ('scale', scale), ('series', series), ('edition', edition)])
             and (not year or str(index_year(r) or 'unknown') == year)]
     rows.sort(key=lambda r: (index_year(r) is None, -(index_year(r) or 0), r['name'].casefold(), r['id']))

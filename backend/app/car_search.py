@@ -4,6 +4,7 @@ import unicodedata
 
 # Longer spellings take precedence (Mark X before the Japanese word マーク).
 ALIASES = (
+    ('evangelion', ('Evangelion', 'エヴァンゲリオン', '新世纪福音战士', '新世紀福音戰士', '福音战士', '福音戰士')),
     ('pandorobou', ('パンどろぼう', 'Pandorobou', 'Pandorobo', 'Bread Thief', '面包小偷', '麵包小偷')),
     ('ghibli', ('ジブリ', 'Ghibli', '吉卜力', '吉卜莉')),
     ('totoro', ('トトロ', 'Totoro', '龙猫', '龍貓')),
@@ -82,6 +83,7 @@ PATTERN = re.compile('|'.join(re.escape(alias) for alias in sorted(SPELLINGS, ke
 
 
 def canonical(value):
+    value = re.sub(r'(?<![a-z])eva(?![a-z])', 'Evangelion', str(value or ''), flags=re.I)
     return PATTERN.sub(lambda match: ' ' + SPELLINGS[match[0]] + ' ', compact(value))
 
 

@@ -149,3 +149,32 @@ def test_clear_photos_match_only_reviewed_model_and_variant(tmp_path):
     assert result['variants'][0]['image_url'] == result['image_url']
     assert result['variants'][1]['image_url'] == 'unchanged'
     assert 'clear_gallery' not in enrich(dict(row, generation='1'), settings)
+
+
+def test_chinese_and_compound_search_finds_exact_regional_exclusive(client):
+    store = client.app.state.diecast
+    row = deepcopy(next(iter(store.rows.values())))
+    row.update(id='minigt-1819', source_key='1819', sku='MGT00951', brand='Toyota',
+               name='Toyota GR Supra KUHL 2021 D1GP EVANGELION RACING', edition='地区限定')
+    store.rows[row['id']] = row
+    unrelated = dict(row, id='minigt-evans', sku='MGT99999', name='Toyota Rally Elfyn Evans')
+    store.rows[unrelated['id']] = unrelated
+    for query in ['951', 'EVA', '新世纪福音战士', '新世紀福音戰士', '丰田 Supra', '951 EVA', '丰田 951 新世纪福音战士']:
+        result = client.get('/api/diecast/minigt', params={'q': query}).json()
+        assert [r['id'] for r in result['items']] == ['minigt-1819']
+        assert result['items'][0]['name'] == row['name']
+    assert client.get('/api/diecast/minigt', params={'q': '951 EVA', 'edition': '地区限定', 'brand': 'Toyota'}).json()['total'] == 1
+    assert client.get('/api/diecast/minigt', params={'q': '951 EVA', 'brand': 'Nissan'}).json()['total'] == 0
+    assert client.get('/api/diecast/minigt', params={'q': '951 Nissan'}).json()['total'] == 0
+
+
+def test_cached_mini_gallery_never_overwrites_manufacturer_with_category(client):
+    import json
+    store = client.app.state.diecast
+    for label in ['Full Collection', 'Regional Exclusive Items', 'Limited Edition']:
+        value = {'brand': label, 'gallery_urls': ['https://minigt.tsm-models.com/upload/cached-detail.jpg'],
+                 'detail_collected': True}
+        (store.directory / 'minigt-0.json').write_text(json.dumps(value), encoding='utf-8')
+        restored = diecast.DiecastCache(client.app.state.settings).rows['minigt-0']
+        assert restored['brand'] == 'Nissan'
+        assert restored['gallery_urls'] == value['gallery_urls']
